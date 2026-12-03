@@ -81,8 +81,6 @@ public class ArtistAlbumCountString : IValueConverter
     }
 } 
 #endregion
-
-
 public sealed partial class ArtistView : Page, INotifyPropertyChanged
 {
     #region  Fields

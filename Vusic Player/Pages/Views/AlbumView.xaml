@@ -7,7 +7,11 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:controls="using:Vusic_Player.UI.UserViews.Controls"
     mc:Ignorable="d">
-
+    <Page.Resources>
+        <local:ArtistItemCountString x:Key="AlbumItemCountStringConverter"/>
+        <local:QueueItemCount x:Key="VisibilityOfMainContent"/>
+        <local:QueueItemCountBack x:Key="VisibilityOfEmptyContent"/>
+    </Page.Resources>
     <Grid Margin="50, 20" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" MaxWidth="400"></ColumnDefinition>
@@ -109,13 +113,13 @@
                TextWrapping="Wrap" />
                 <StackPanel Margin="0, 20" Orientation="Horizontal" HorizontalAlignment="Center">
                     <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Text="• Album" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Margin="10, 0" Text="• 0 items" Name="txtSongCount" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Margin="10, 0" Text="{x:Bind FoundSongs.Count, Converter={StaticResource AlbumItemCountStringConverter}, Mode=OneWay}" Name="txtSongCount" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Margin="0, 0" Text="• Artists involved" Name="txtArtistsInvolved" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
                 <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
                     <TextBlock Text="&#xE823;" FontFamily="Segoe Fluent Icons" 
 Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0, 3" />
-                    <TextBlock Margin="5, 0" Text="00:00" ToolTipService.ToolTip="Total Runtime Of Album" 
+                    <TextBlock Margin="5, 0"  Text="{x:Bind FormatTotalDuration(FoundSongs.Count), Mode=OneWay}" ToolTipService.ToolTip="Total Runtime Of Album" 
 Name="txtTotalDuration" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontFamily="{StaticResource GlobalFontHolder}"/>
                 </StackPanel>
             </StackPanel>
@@ -342,7 +346,7 @@ ToolTipService.ToolTip="Set Album Cover">
                         <FontIcon Glyph="&#xE72C;" FontSize="16"></FontIcon>
                     </Button>
                 </StackPanel>
-                <controls:ListViewMedia Margin="0, 20" Grid.Row="2" x:Name="lstViewMain" MediaSource="Album"/>
+                <controls:ListViewMedia Margin="0, 20" Grid.Row="2" x:Name="lstViewMain" Visibility="{x:Bind FoundSongs.Count, Mode=OneWay, Converter={StaticResource VisibilityOfMainContent}}" ItemsSource="{x:Bind FoundSongs, Mode=OneWay}" MediaSource="Album"/>
                 <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Text="No songs in this album!" Grid.Row="2" Style="{StaticResource BodyLargeTextBlockStyle}" Name="txtNoSongs" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0, 20"></TextBlock>
             </Grid>
         </Grid>

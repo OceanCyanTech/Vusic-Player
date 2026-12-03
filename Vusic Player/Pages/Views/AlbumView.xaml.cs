@@ -56,7 +56,6 @@ public sealed partial class AlbumView : Page
 
     private void FileSystemWatch_FileModified(string filePath, string arg2, string arg3, string arg4, TimeSpan duration, string genre)
     {
-        // If an update is already pending for this file, cancel it and restart the timer
         if (_debouncers.TryRemove(filePath, out var existingCts))
         {
             existingCts.Cancel();
@@ -70,12 +69,9 @@ public sealed partial class AlbumView : Page
         {
             try
             {
-                // Wait 300ms for Windows Explorer to finish writing and close the file
                 await Task.Delay(300, cts.Token);
 
                 if (cts.Token.IsCancellationRequested) return;
-
-                // Retry reading tags in case File Explorer still holds a brief lock
                 for (int attempt = 0; attempt < 5; attempt++)
                 {
                     try
@@ -97,28 +93,22 @@ public sealed partial class AlbumView : Page
                             : tagFile.Tag.Album;
 
                         TimeSpan duration = tagFile.Properties.Duration;
-
-                        // Update SQLite Database
                         await DatabaseService.UpdateSongMetadataAsync(filePath, title, artist, album);
-
-                        // Safely dispatch to UI Thread once
                         DispatcherQueue.TryEnqueue(() =>
                         {
                             UpdateSongInCollections(filePath, album, artist, title, duration);
                         });
 
-                        break; // Success! Exit retry loop
+                        break; 
                     }
                     catch (Exception ex) when (ex is IOException || ex is COMException)
                     {
-                        // File is still locked by Explorer; wait 200ms and try again
                         await Task.Delay(200, cts.Token);
                     }
                 }
             }
             catch (TaskCanceledException)
             {
-                // Normal - superseded by a newer event for the same file
             }
             finally
             {
@@ -172,19 +162,13 @@ public sealed partial class AlbumView : Page
             });
             Debug.WriteLine($"[Watcher] Added new track: {filePath}");
         }
-        if (FoundSongs != null)
-        {
-            txtSongCount.Text = $"• {FoundSongs.Count} {(FoundSongs.Count == 1 ? "song" : "songs")}";
-            TotalDuration();
-        }
-        // DEBOUNCE LoadArtists: Wait until ALL batch file watcher events finish before rebuilding artists view
         _artistReloadCts?.Cancel();
         _artistReloadCts = new CancellationTokenSource();
         var token = _artistReloadCts.Token;
 
         try
         {
-            await Task.Delay(500, token); // Wait 500ms after last watcher event
+            await Task.Delay(500, token); 
             if (!token.IsCancellationRequested)
             {
                 LoadArtists();
@@ -192,7 +176,6 @@ public sealed partial class AlbumView : Page
         }
         catch (TaskCanceledException)
         {
-            // Normal: a new file watcher event reset the timer
         }
     }
 
@@ -200,47 +183,12 @@ public sealed partial class AlbumView : Page
 
     private async void FoundSongs_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        //    if (FoundSongs.Count == 0)
-        //    {
-        //        txtNoSongs.Visibility = Visibility.Visible;
-        //        lstViewMain.Visibility = Visibility.Collapsed;
-        //        btnPlayAll.IsEnabled = false;
-        //        btnShuffle.IsEnabled = false;
-        //        btnRename.IsEnabled = false;
-        //        txtArtistsInvolved.Text = "• Empty Album";
-        //        ArtistShows.Clear();
-        //        txtNoArtists.Visibility = Visibility.Visible;
-        //        grdViewArtists.Visibility = Visibility.Collapsed;
-        //    }
-        //    else
-        //    {
-        //        txtNoSongs.Visibility = Visibility.Collapsed;
-        //        lstViewMain.Visibility = Visibility.Visible;
-        //        btnPlayAll.IsEnabled = true;
-        //        btnShuffle.IsEnabled = true;
-        //        btnRename.IsEnabled = true;
-        //    }
-        //    ts = TimeSpan.Zero;
-        //    foreach (var item in FoundSongs.ToList())
-        //    {
-        //        var Storagefile = await StorageFile.GetFileFromPathAsync(item.FilePath);
-        //        var props = await Storagefile.Properties.GetMusicPropertiesAsync();
-        //        ts += props.Duration;
-        //    }
-        //    string formatted = ts.TotalHours >= 1
-        //? ts.ToString(@"h\:mm\:ss")
-        //: ts.ToString(@"m\:ss");
-        //    txtTotalDuration.Text = "• " + formatted;
-        //    txtSongCount.Text = "• " + $"{FoundSongs.Count} {(FoundSongs.Count == 1 ? "item" : "items")}";
-
         if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove ||
           e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add ||
           e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Move
           )
         {
 
-            txtSongCount.Text = "• " + $"{FoundSongs.Count} {(FoundSongs.Count == 1 ? "song" : "songs")}";
-            TotalDuration();
         }
         txtNoSongs.Visibility = FoundSongs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         lstViewMain.Visibility = FoundSongs.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -264,17 +212,24 @@ public sealed partial class AlbumView : Page
             if (myApp.SelectedAlbum == null)
             {
                 myApp.SelectedAlbum = new AlbumContext { Name = AlbumName };
+
             }
             else
             {
                 myApp.SelectedAlbum.Name = AlbumName;
             }
+            _activeAlbum = myApp.SelectedAlbum;
         }
         if (_activeAlbum == null) return;
         LoadAlbumCoverSaved();
         txtAlbumName.Text = _activeAlbum.Name ?? string.Empty;
         LoadFiles();
         base.OnNavigatedTo(e);
+    }
+    private readonly PlaylistDurationString _durationConverter = new();
+    public string FormatTotalDuration(int count)
+    {
+        return (string)_durationConverter.Convert(FoundSongs, typeof(string), null!, string.Empty);
     }
     private async void LoadFiles()
     {
@@ -297,11 +252,8 @@ public sealed partial class AlbumView : Page
 
             }).ToList();
             FoundSongs = new ObservableCollection<SongModel>(songModels);
-            lstViewMain.ItemsSource = FoundSongs;
 
-            txtSongCount.Text = "• " + $"{FoundSongs.Count} {(FoundSongs.Count == 1 ? "song" : "songs")}";
 
-            TotalDuration();
             LoadArtists();
         }
         catch (Exception ex)
@@ -309,16 +261,7 @@ public sealed partial class AlbumView : Page
             Debug.WriteLine("ERROR: " + ex.Message);
         }
     }
-    private void TotalDuration()
-    {
-        TimeSpan total = TimeSpan.FromTicks(
-            FoundSongs.Sum(s => s.SongDuration?.Ticks ?? 0)
-        );
-
-        txtTotalDuration.Text = total.TotalHours >= 1
-            ? $"{(int)total.TotalHours}:{total.Minutes:D2}:{total.Seconds:D2}"
-            : total.ToString(@"m\:ss");
-    }
+   
     private async void LoadArtists()
     {
         ArtistShows.Clear();
@@ -387,7 +330,7 @@ public sealed partial class AlbumView : Page
 
     private async void btnRenameAlbum_Click(object sender, RoutedEventArgs e)
     {
-        if (_isRenaming) return; // Prevent concurrent re-entry
+        if (_isRenaming) return; 
         _isRenaming = true;
         btnRenameAlbum.IsEnabled = false;
         var currentSettings = await SettingsLoader.LoadSettingsAsync();
@@ -414,7 +357,6 @@ public sealed partial class AlbumView : Page
             {
                 foreach (var filePath in filePathsToProcess)
                 {
-                    // This triggers FileSystemWatcher automatically when saved!
                     AudioMetadata.ChangeAlbumName(filePath, newAlbumName);
                 }
             });
@@ -436,7 +378,6 @@ public sealed partial class AlbumView : Page
         }
         finally
         {
-            // 7. Always restore state and resume watchers
             _isRenaming = false;
             btnRename.IsEnabled = true;
         }
@@ -560,11 +501,9 @@ public sealed partial class AlbumView : Page
                 {
                     Name = txtAlbumName.Text,
                     Thumbnail = file.Path
-                    // Add other default properties here
                 };
                 albums.Add(newAlbum);
             }
-            // Don't forget to save the changes back to storage!
             await SettingsLoader.SaveSettingsAsync(currentSettings);
         }
         catch (Exception ex)
