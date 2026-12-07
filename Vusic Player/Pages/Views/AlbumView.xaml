@@ -114,7 +114,7 @@
                 <StackPanel Margin="0, 20" Orientation="Horizontal" HorizontalAlignment="Center">
                     <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Text="• Album" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Margin="10, 0" Text="{x:Bind FoundSongs.Count, Converter={StaticResource AlbumItemCountStringConverter}, Mode=OneWay}" Name="txtSongCount" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Margin="0, 0" Text="• Artists involved" Name="txtArtistsInvolved" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock FontFamily="{StaticResource GlobalFontHolder}"  Visibility="{x:Bind FoundSongs.Count, Mode=OneWay, Converter={StaticResource VisibilityOfMainContent}}"  Margin="0, 0" Text="• Artists involved" Name="txtArtistsInvolved" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
                 <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
                     <TextBlock Text="&#xE823;" FontFamily="Segoe Fluent Icons" 
@@ -303,8 +303,8 @@ ToolTipService.ToolTip="Set Album Cover">
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Style="{StaticResource SubtitleTextBlockStyle}" Text="Album Artists" Name="txtArtistsHeader"/>
-                <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Grid.Row="1" Text="No artists found for this album." Style="{StaticResource BodyLargeTextBlockStyle}" Name="txtNoArtists" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0, 20"/>
-                <GridView Name="grdViewArtists" Grid.Row="1" SelectionMode="None" HorizontalAlignment="Stretch">
+                <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Grid.Row="1" Text="No artists found for this album."  Visibility="{x:Bind ArtistShows.Count, Mode=OneWay, Converter={StaticResource VisibilityOfEmptyContent}}"  Style="{StaticResource BodyLargeTextBlockStyle}" Name="txtNoArtists" HorizontalAlignment="Center" Margin="0, 20"/>
+                <GridView Name="grdViewArtists" ItemsSource="{x:Bind ArtistShows, Mode=OneWay}" Grid.Row="1" SelectionMode="None" HorizontalAlignment="Stretch">
                     <GridView.ItemContainerStyle>
                         <Style TargetType="GridViewItem">
                             <Setter Property="Width" Value="250" />
@@ -347,7 +347,7 @@ ToolTipService.ToolTip="Set Album Cover">
                     </Button>
                 </StackPanel>
                 <controls:ListViewMedia Margin="0, 20" Grid.Row="2" x:Name="lstViewMain" Visibility="{x:Bind FoundSongs.Count, Mode=OneWay, Converter={StaticResource VisibilityOfMainContent}}" ItemsSource="{x:Bind FoundSongs, Mode=OneWay}" MediaSource="Album"/>
-                <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Text="No songs in this album!" Grid.Row="2" Style="{StaticResource BodyLargeTextBlockStyle}" Name="txtNoSongs" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0, 20"></TextBlock>
+                <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Visibility="{x:Bind FoundSongs.Count, Mode=OneWay, Converter={StaticResource VisibilityOfEmptyContent}}" Text="No songs in this album!" Grid.Row="2" Style="{StaticResource BodyLargeTextBlockStyle}" Name="txtNoSongs" HorizontalAlignment="Center" Margin="0, 20"></TextBlock>
             </Grid>
         </Grid>
     </Grid>

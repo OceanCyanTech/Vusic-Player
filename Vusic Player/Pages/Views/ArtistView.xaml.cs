@@ -11,7 +11,6 @@ using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -31,7 +30,7 @@ using Vusic_Player.Configuration.Playback;
 using Vusic_Player.Configuration.UserSettings;
 using Vusic_Player.FilePickers;
 using Vusic_Player.UI.Dialogs.OceanDialogConfig;
-using Windows.Storage; 
+using Windows.Storage;
 #endregion
 
 
@@ -79,11 +78,13 @@ public class ArtistAlbumCountString : IValueConverter
     {
         throw new NotImplementedException();
     }
-} 
+}
 #endregion
 public sealed partial class ArtistView : Page, INotifyPropertyChanged
 {
     #region  Fields
+    private FileSystemWatcher? _watcher;
+
     ObservableCollection<SongModel> AlbumSongs = new();
     public event PropertyChangedEventHandler? PropertyChanged;
     private readonly PlaylistDurationString _durationConverter = new();
@@ -715,9 +716,6 @@ public sealed partial class ArtistView : Page, INotifyPropertyChanged
     #region Miscellaneous Events
     private void AlbumCollection_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        txtEmptyAlbums.Visibility = albumCollection.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        grdViewAlbums.Visibility = albumCollection.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        txtAlbumCount.Text = "• " + $"{albumCollection.Count} {(albumCollection.Count == 1 ? "Album" : "Albums")}";
 
     }
 
@@ -923,12 +921,18 @@ public sealed partial class ArtistView : Page, INotifyPropertyChanged
             imgArtist.ProfilePicture = new BitmapImage(fallbackUri);
         }
     }
+
+
     private async Task LoadArtistMedia(string artistName)
     {
         ct?.Cancel();
         ct?.Dispose();
         ct = new CancellationTokenSource();
         CancellationToken token = ct.Token;
+        foreach (var song in FoundSongs)
+        {
+            song.ClearListener();
+        }
         FoundSongs.Clear();
         try
         {
@@ -941,7 +945,7 @@ public sealed partial class ArtistView : Page, INotifyPropertyChanged
                     token.ThrowIfCancellationRequested();
                     if (song.Artist is not null && song.Artist.Contains(artistName, StringComparison.OrdinalIgnoreCase))
                     {
-                        results.Add(new SongModel
+                        var songmodel = new SongModel
                         {
                             Title = song.Title,
                             AlbumName = song.AlbumName,
@@ -949,7 +953,9 @@ public sealed partial class ArtistView : Page, INotifyPropertyChanged
                             FilePath = song.FilePath,
                             SongDuration = song.SongDuration,
                             IsFileMissing = !File.Exists(song.FilePath)
-                        });
+                        };
+
+                        results.Add(songmodel);
                     }
                 }
                 return results;
@@ -960,6 +966,25 @@ public sealed partial class ArtistView : Page, INotifyPropertyChanged
         catch (OperationCanceledException)
         {
             //ignore
+        }
+
+        foreach (var song in FoundSongs)
+        {
+            song.FileMetadataChanged += ((string metadata) =>
+            {
+                if (metadata == "Artist")
+                {
+                    DispatcherQueue.TryEnqueue(() =>
+                        {
+                            if (song.Artist != artistName)
+                            {
+                                FoundSongs.Remove(song);
+                                LoadSelectorBarSelectionSettings();
+                            }
+                        });
+                }
+
+            });
         }
     }
     private async Task LoadSingles(string artistName)
@@ -1089,7 +1114,6 @@ public sealed partial class ArtistView : Page, INotifyPropertyChanged
             foreach (var albumGroup in sortedAlbums)
             {
                 int countsongs = albumGroup.Songs.Count;
-                string countsong = $"{countsongs} {(countsongs == 1 ? "item" : "items")}";
 
                 BitmapImage img = await LoadExistingThumbnailAsync(albumGroup.AlbumName);
 

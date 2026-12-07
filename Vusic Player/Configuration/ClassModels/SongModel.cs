@@ -59,7 +59,9 @@ namespace Vusic_Player.Configuration.ClassModels
         public bool IsFileMissing
         {
             get => _ismissing;
-            set { _ismissing = value; OnPropertyChanged(); OnPropertyChanged(nameof(VisibilityOfMissingAttributes)); OnPropertyChanged(nameof(VisibilityOfMissingAttributesReverse));
+            set
+            {
+                _ismissing = value; OnPropertyChanged(); OnPropertyChanged(nameof(VisibilityOfMissingAttributes)); OnPropertyChanged(nameof(VisibilityOfMissingAttributesReverse));
             }
         }
         public int SeasonIndexAssoc
@@ -72,10 +74,22 @@ namespace Vusic_Player.Configuration.ClassModels
             get => _isQueueItem;
             set { _isQueueItem = value; OnPropertyChanged(); }
         }
+        public void ClearListener()
+        {
+            FileMetadataChanged = null;
+        }
         public string Artist
         {
             get => _artist;
-            set { _artist = value; OnPropertyChanged(); }
+            set
+            {
+                if (value != _artist)
+                {
+                    _artist = value;
+                    FileMetadataChanged?.Invoke(nameof(Artist));
+                    OnPropertyChanged();
+                }
+            }
         }
         public string Genre
         {
@@ -90,7 +104,15 @@ namespace Vusic_Player.Configuration.ClassModels
         public string AlbumName
         {
             get => _albumName;
-            set { _albumName = value; OnPropertyChanged(); }
+            set
+            {       
+                if (value != _albumName)
+                {
+                    _albumName = value;
+                    FileMetadataChanged?.Invoke(nameof(AlbumName));
+                    OnPropertyChanged();
+                }
+            }
         }
         public string? FileTypeName
         {
@@ -264,6 +286,8 @@ namespace Vusic_Player.Configuration.ClassModels
                 OnPropertyChanged(nameof(Title));
             }
         }
+        public event Action<string>? FileMetadataChanged;
+
         private FileSystemWatcher? _watcher;
         public string FilePath
         {
@@ -278,6 +302,7 @@ namespace Vusic_Player.Configuration.ClassModels
                 WatchFile();
             }
         }
+
         private void WatchFile()
         {
             _dispatcherQueue ??= DispatcherQueue.GetForCurrentThread();
@@ -300,14 +325,10 @@ namespace Vusic_Player.Configuration.ClassModels
             if (!File.Exists(e.FullPath)) return;
             try
             {
-                Debug.WriteLine("ALELR4");
-
-                await Task.Delay(150); // Allow file writer to release exclusive lock
-                Debug.WriteLine("ALEL5");
+                await Task.Delay(150);
 
                 if (App.MainDispatcherQueue is null)
                 {
-                    Debug.WriteLine("WATCHER: _dispatcherQueue is null.");
                     return;
                 }
 
@@ -316,8 +337,6 @@ namespace Vusic_Player.Configuration.ClassModels
                     try
                     {
                         var metadata = await MetadataFetcher.GetSongModel(e.FullPath);
-                        Debug.WriteLine("ALELR3");
-                        Debug.WriteLine("aLBUM: " + metadata.AlbumName);
                         AlbumName = metadata.AlbumName;
                         Artist = metadata.Artist;
                         Title = metadata.Title;
@@ -327,6 +346,14 @@ namespace Vusic_Player.Configuration.ClassModels
                         OnPropertyChanged(nameof(Title));
                         OnPropertyChanged(nameof(SongDuration));
                         OnPropertyChanged(nameof(FormattedDuration));
+                        var existingfileindatabase = FilesInDatabase.rawSongs.FirstOrDefault(p => p.FilePath == e.FullPath);
+                        if (existingfileindatabase != null)
+                        {
+                            existingfileindatabase.Title = metadata.Title;
+                            existingfileindatabase.Artist = metadata.Artist;
+                            existingfileindatabase.AlbumName = metadata.AlbumName;
+                            existingfileindatabase.SongDuration = metadata.SongDuration;
+                        }
                     }
                     catch (Exception ex)
                     {
