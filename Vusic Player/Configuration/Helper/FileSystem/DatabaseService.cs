@@ -265,7 +265,7 @@ Genre TEXT,
 
                 // Parallelize disk I/O checks across multi-core CPUs
                 Parallel.ForEach(cachedSongs, song =>
-                {
+                {   
                     if (!File.Exists(song.FilePath))
                     {
                         missingPaths.Add(song.FilePath);

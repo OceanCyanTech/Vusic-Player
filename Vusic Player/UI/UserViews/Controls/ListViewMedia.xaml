@@ -450,7 +450,7 @@ ToolTipService.ToolTip="View Mode">
                             <HyperlinkButton Padding="0" Name="btnGlyphVideo" MinHeight="0" MinWidth="0" Margin="0, 0" Width="35" Grid.Column="0"  Click="btnGlyph_Click" Visibility="Visible" BorderThickness="0" >
                                 <TextBlock  Text="{Binding Glyph}" Foreground="{Binding TitleColor, Mode=OneWay}"  FontFamily="Segoe Fluent Icons"></TextBlock>
                             </HyperlinkButton>
-                            <HyperlinkButton Click="hypTitle_Click" Padding="2" Grid.Column="1" Name="hypTitleVideo"   Visibility="Visible"  Margin="0, 0">
+                            <HyperlinkButton Click="hypTitle_Click" Padding="2" Grid.Column="1" Name="hypTitleVideo"   Visibility="{Binding VisibilityOfMissingAttributesReverse}"  Margin="0, 0">
                                 <Grid>
                                     <TextBlock FontFamily="{StaticResource GlobalFontHolder}"  Text="{Binding Title}"    ToolTipService.ToolTip="{Binding Title}" Foreground="{Binding TitleColor, Mode=OneWay}"></TextBlock>
                                     <Border Height="2" 

@@ -162,7 +162,6 @@ namespace Vusic_Player.Configuration.Helper.FileSystem
                     .Select(s => Path.GetFullPath(s.FilePath))
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-                // Pass the user-allowed folders into the scanner
                 await DatabaseService.ScanAndSyncDiskAsync(
                     allowedFolders,
                     existingPaths,

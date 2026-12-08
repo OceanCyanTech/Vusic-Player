@@ -317,7 +317,6 @@ namespace Vusic_Player.Configuration
                 }
 
                 TimeSpan duration = musicProps.Duration;
-                Debug.WriteLine("DURATION: " + duration);
                 UIController.TotalDuration = duration.TotalSeconds;
                 UIController.TotalDurationTemp = duration.TotalSeconds;
                 string title = !string.IsNullOrWhiteSpace(musicProps.Title) ? musicProps.Title : Path.GetFileNameWithoutExtension(file.Path);
@@ -426,14 +425,16 @@ namespace Vusic_Player.Configuration
                 keyConfig.Remove(Key.Right, ctrl: true);
                 keyConfig.Remove(Key.Left, shift: true);
                 keyConfig.Remove(Key.Right, shift: true); keyConfig.RemoveAll();
+
+                App.MainWindowInstance?.DispatcherQueue.TryEnqueue(() =>
+                {
+                    var bitm = new BitmapImage(new Uri(IconHolder.Instance.Pause));
+                    UIController.PlayPauseToolTip = "Pause";
+                    UIController.Thumbnail = IconHolder.Instance.Pause;
+                    maintimer?.Start();
+                });
             }
-            App.MainWindowInstance?.DispatcherQueue.TryEnqueue(() =>
-            {
-                var bitm = new BitmapImage(new Uri(IconHolder.Instance.Pause));
-                UIController.PlayPauseToolTip = "Pause";
-                UIController.Thumbnail = IconHolder.Instance.Pause;
-                maintimer?.Start();
-            });
+        
         }
 
         public static float GetVolumeOfDevice(string deviceID)

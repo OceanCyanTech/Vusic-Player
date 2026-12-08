@@ -507,9 +507,9 @@ public sealed partial class ArtistView : Page, INotifyPropertyChanged
         {
             _isRenaming = false;
             btnRenameArtist.IsEnabled = true;
+            await Task.Delay(500);
+            Refresh();
         }
-
-
     }
 
     private void btnPlayAll_Click(object sender, RoutedEventArgs e)
@@ -546,8 +546,10 @@ public sealed partial class ArtistView : Page, INotifyPropertyChanged
             var exist = FoundSongs.FirstOrDefault(p => p.FilePath == filepath);
             if (exist == null)
             {
-                AudioMetadata.ChangeArtistName(song.Path, targetArtist);
-                FoundSongs.Add(await MetadataFetcher.GetSongModel(filepath));
+                if (AudioMetadata.ChangeArtistName(song.Path, targetArtist))
+                {
+                    FoundSongs.Add(await MetadataFetcher.GetSongModel(filepath));
+                }
             }
         }
         if (txtArtistName == null) return;

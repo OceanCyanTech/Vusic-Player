@@ -53,7 +53,7 @@
                     <Border.Shadow>
                         <ThemeShadow />
                     </Border.Shadow>
-                    <Image Name="imgAlbumCover" Tapped="imgAlbumCover_Tapped" Width="300" Height="300" >
+                    <Image Name="imgAlbumCover" Width="300" Height="300" >
                         <Image.ContextFlyout>
                             <MenuFlyout>
                                 <MenuFlyoutItem  FontFamily="{StaticResource GlobalFontHolder}"  Text="Change Image" Click="btnSetAlbumCover_Click">
@@ -139,7 +139,7 @@ CornerRadius="16"
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
 
-                    <Button FontFamily="{StaticResource GlobalFontHolder}" Name="btnRename" Background="Transparent" BorderBrush="Transparent" Margin="5" ToolTipService.ToolTip="Rename Album" Click="btnRename_Click">
+                    <Button CornerRadius="12" FontFamily="{StaticResource GlobalFontHolder}" Name="btnRename" Background="Transparent" BorderBrush="Transparent" Margin="5" ToolTipService.ToolTip="Rename Album" Click="btnRename_Click">
                         <Button.Flyout>
                             <Flyout x:Name="flyoutRename">
                                 <Grid>
@@ -195,7 +195,7 @@ CornerRadius="16"
                         <Image Width="25" Source="{Binding RenameIcon, Source={StaticResource GlobalIconHolder}}" />
                     </Button>
 
-                    <Button Name="btnPlayAll" Background="Transparent" BorderBrush="Transparent" Click="btnPlayAll_Click" Margin="5"
+                    <Button CornerRadius="12" Name="btnPlayAll" Background="Transparent" BorderBrush="Transparent" Click="btnPlayAll_Click" Margin="5"
             ToolTipService.ToolTip="Play all songs of Album">
                         <StackPanel Orientation="Horizontal">
                             <Image Width="25" Source="{Binding Play, Source={StaticResource GlobalIconHolder}}" />
@@ -203,7 +203,7 @@ CornerRadius="16"
                         </StackPanel>
                     </Button>
 
-                    <ToggleButton Checked="btnShuffle_Checked" Unchecked="btnShuffle_Checked" Name="btnShuffle" Background="Transparent" BorderBrush="Transparent" Margin="5"
+                    <ToggleButton CornerRadius="12" Checked="btnShuffle_Checked" Unchecked="btnShuffle_Checked" Name="btnShuffle" Background="Transparent" BorderBrush="Transparent" Margin="5"
                   ToolTipService.ToolTip="Shuffle Album">
                         <ToggleButton.Resources>
                             <!-- 1. Background Fill when CHECKED -->
@@ -246,30 +246,30 @@ CornerRadius="16"
                         <Image Width="25" Source="{Binding ShuffleIcon, Source={StaticResource GlobalIconHolder}}" />
                     </ToggleButton>
 
-                    <Button Name="btnAddSongs" Background="Transparent" BorderBrush="Transparent" Click="btnAddSongs_Click" Margin="5"
+                    <Button CornerRadius="12" Name="btnAddSongs" Background="Transparent" BorderBrush="Transparent" Click="btnAddSongs_Click" Margin="5"
             ToolTipService.ToolTip="Add songs to this Album">
                         <StackPanel Orientation="Horizontal">
                             <Image Width="25" Source="{Binding AddIcon, Source={StaticResource GlobalIconHolder}}" />
                             <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Margin="5,2" Text="Add Songs" />
                         </StackPanel>
                     </Button>
-                    <Button Name="btnSetAlbumCover" Background="Transparent" BorderBrush="Transparent" Margin="5"
+                    <Button CornerRadius="12" Name="btnSetAlbumCover" Background="Transparent" BorderBrush="Transparent" Margin="5"
 ToolTipService.ToolTip="Set Album Cover">
                         <Button.Flyout>
                             <Flyout>
                                 <StackPanel Orientation="Vertical" Spacing="5">
-                                    <Button Name="btnFindAlbumCoverOnline" Click="btnFindAlbumCoverOnline_Click">
+                                    <HyperlinkButton Name="btnFindAlbumCoverOnline" Click="btnFindAlbumCoverOnline_Click">
                                         <StackPanel Orientation="Horizontal">
                                             <Image Width="25" Source="{Binding AddImageIcon, Source={StaticResource GlobalIconHolder}}" />
-                                            <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Margin="5,2" Text="Find artist picture online" />
+                                            <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Margin="5,2" Text="Find Album Cover online" />
                                         </StackPanel>
-                                    </Button>
-                                    <Button Name="btnFindAlbumCoverLocal" Click="btnSetAlbumCover_Click" >
+                                    </HyperlinkButton>
+                                    <HyperlinkButton Name="btnFindAlbumCoverLocal" Click="btnSetAlbumCover_Click" >
                                         <StackPanel Orientation="Horizontal">
                                             <Image Width="25" Source="{Binding AddImageIcon, Source={StaticResource GlobalIconHolder}}" />
-                                            <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Margin="5,2" Text="Find artist picture on disk" />
+                                            <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Margin="5,2" Text="Find Album Cover on disk" />
                                         </StackPanel>
-                                    </Button>
+                                    </HyperlinkButton>
                                 </StackPanel>
                             </Flyout>
                         </Button.Flyout>
@@ -322,7 +322,7 @@ ToolTipService.ToolTip="Set Album Cover">
                                     <ColumnDefinition Width="Auto"></ColumnDefinition>
                                     <ColumnDefinition Width="*"></ColumnDefinition>
                                 </Grid.ColumnDefinitions>
-                                <PersonPicture Width="60" Grid.Column="0" Name="ppArtist" Tapped="ppArtist_Tapped"  ProfilePicture="{Binding ArtistThumbnailImage}" Margin="0, 0, 10, 0" />
+                                <PersonPicture Width="60" Grid.Column="0" Name="ppArtist" ProfilePicture="{Binding ArtistThumbnailImage}" Margin="0, 0, 10, 0" />
                                 <StackPanel Grid.Column="1" Orientation="Vertical" VerticalAlignment="Center">
                                     <HyperlinkButton Padding="0" ToolTipService.ToolTip="{Binding ArtistName}" Click="HyperlinkButton_Click" Margin="0, 0, 0, 5" Foreground="{StaticResource TextFillColorSecondaryBrush}">
                                         <TextBlock    FontFamily="{StaticResource GlobalFontHolder}" Text="{Binding ArtistName}"  Style="{StaticResource SubtitleTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"></TextBlock>
@@ -342,7 +342,7 @@ ToolTipService.ToolTip="Set Album Cover">
                 <InfoBar Name="FileStatusInfoBar" IsOpen="False"></InfoBar>
                 <StackPanel Orientation="Horizontal" Grid.Row="1">
                     <TextBlock FontFamily="{StaticResource GlobalFontHolder}" Style="{StaticResource SubtitleTextBlockStyle}" Text="Album Contents" Name="txtAlbumHeader"></TextBlock>
-                    <Button Margin="20, 0" BorderBrush="Transparent" Background="Transparent" Name="btnRefresh" Click="btnRefresh_Click" ToolTipService.ToolTip="Refresh Album">
+                    <Button Margin="20, 0" BorderBrush="Transparent" CornerRadius="12" Background="Transparent" Name="btnRefresh" Click="btnRefresh_Click" ToolTipService.ToolTip="Refresh Album">
                         <FontIcon Glyph="&#xE72C;" FontSize="16"></FontIcon>
                     </Button>
                 </StackPanel>

@@ -29,6 +29,7 @@ using Vusic_Player.Configuration.UserSettings;
 using Vusic_Player.UI.Dialogs.OceanDialogConfig;
 #endregion
 
+#region OceanCyan Header
 /*  OCEANCYAN TECH HEADER
  VUSIC PLAYER - VERSION v1.0.8.0
 © OCEANCYAN TECH 2026
@@ -36,15 +37,19 @@ using Vusic_Player.UI.Dialogs.OceanDialogConfig;
 PAGE - ALBUMVIEW
 BUILD 241126
  */
+#endregion
 namespace Vusic_Player.Pages.Views;
 
 public sealed partial class AlbumView : Page, INotifyPropertyChanged
 {
     #region Fields
     public event PropertyChangedEventHandler? PropertyChanged;
-
-    #endregion
+    CancellationTokenSource? ct;
+    CancellationTokenSource? ctartists;
     private ObservableCollection<SongModel> _foundSongs = new();
+    private ObservableCollection<ArtistShow> _artistShows = new();
+    private readonly PlaylistDurationString _durationConverter = new();
+
     public ObservableCollection<SongModel> FoundSongs
     {
         get => _foundSongs;
@@ -57,55 +62,54 @@ public sealed partial class AlbumView : Page, INotifyPropertyChanged
             }
         }
     }
-    private bool _isRenaming = false;
+    public ObservableCollection<ArtistShow> ArtistShows
+    {
+        get => _artistShows;
+        set
+        {
+            if (_artistShows != value)
+            {
+                _artistShows = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ArtistShows)));
+            }
+        }
+    }
 
-    private ObservableCollection<ArtistShow> ArtistShows { get; set; } = new ObservableCollection<ArtistShow>();
+    private bool _isRenaming = false;
+    private readonly ConcurrentDictionary<string, CancellationTokenSource> _debouncers = new();
+
+
+    private CancellationTokenSource? _artistReloadCts;
+    private AlbumContext? _activeAlbum;
+
+    #endregion
+
+    #region Page Properties
     public AlbumView()
     {
         InitializeComponent();
 
     }
-    private readonly ConcurrentDictionary<string, CancellationTokenSource> _debouncers = new();
-
-
-    private CancellationTokenSource? _artistReloadCts;
-
-    private async void FoundSongs_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-    {
-        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove ||
-          e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add ||
-          e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Move
-          )
-        {
-
-        }
-    }
-
-    protected override void OnNavigatedFrom(NavigationEventArgs e)
-    {
-        base.OnNavigatedFrom(e);
-    }
-    private AlbumContext? _activeAlbum;
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
-        var myApp = (App)Application.Current;
-        if (myApp.SelectedAlbum != null)
+        var vpApp = (App)Application.Current;
+        if (vpApp.SelectedAlbum != null)
         {
-            _activeAlbum = myApp.SelectedAlbum;
+            _activeAlbum = vpApp.SelectedAlbum;
         }
         if (e.Parameter is string AlbumName)
         {
 
-            if (myApp.SelectedAlbum == null)
+            if (vpApp.SelectedAlbum == null)
             {
-                myApp.SelectedAlbum = new AlbumContext { Name = AlbumName };
+                vpApp.SelectedAlbum = new AlbumContext { Name = AlbumName };
 
             }
             else
             {
-                myApp.SelectedAlbum.Name = AlbumName;
+                vpApp.SelectedAlbum.Name = AlbumName;
             }
-            _activeAlbum = myApp.SelectedAlbum;
+            _activeAlbum = vpApp.SelectedAlbum;
         }
         if (_activeAlbum == null) return;
         LoadAlbumCoverSaved();
@@ -121,8 +125,87 @@ public sealed partial class AlbumView : Page, INotifyPropertyChanged
         }
         base.OnNavigatedTo(e);
     }
-    CancellationTokenSource? ct;
-    CancellationTokenSource? ctartists;
+    #endregion
+
+    #region Load Methods
+
+    private async void Refresh()
+    {
+        try
+        {
+            await LoadAlbumFiles(txtAlbumName.Text);
+        }
+        catch (Exception ex)
+        {
+            Logger.Log("Failed to refresh album contents: " + ex.Message, "AlbumView.Refresh", Logger.LogLevelType.Error);
+        }
+
+    }
+
+    private async void LoadAlbumCoverSaved()
+    {
+        if (_activeAlbum != null)
+        {
+            Uri fallbackUri = new Uri(IconHolder.Instance.DefaultAlbum);
+            var currentSettings = await SettingsLoader.LoadSettingsAsync();
+            var existing = currentSettings.AlbumsList?
+                .FirstOrDefault(a => a.Name == _activeAlbum.Name);
+            if (existing != null && !string.IsNullOrEmpty(existing.Thumbnail))
+            {
+                try
+                {
+                    imgAlbumCover.Source = new BitmapImage(new Uri(existing.Thumbnail));
+                }
+                catch (Exception ex)
+                {
+                    Logger.Log($"Failed to load thumbnail, reverting to default: {ex.Message}", "AlbumView.LoadAlbumCover", Logger.LogLevelType.Error);
+                    imgAlbumCover.Source = new BitmapImage(fallbackUri);
+                }
+            }
+            else
+            {
+
+                imgAlbumCover.Source = new BitmapImage(fallbackUri);
+            }
+        }
+    }
+    public async void LoadImage(string filePath)
+    {
+        try
+        {
+            var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(filePath);
+            using (var stream = await file.OpenAsync(Windows.Storage.FileAccessMode.Read))
+            {
+                var bitmap = new BitmapImage();
+                await bitmap.SetSourceAsync(stream);
+                imgAlbumCover.Source = bitmap;
+            }
+            var currentSettings = await SettingsLoader.LoadSettingsAsync();
+            var albums = currentSettings.AlbumsList;
+            var existingAlbum = albums.FirstOrDefault(a => a.Name == txtAlbumName.Text);
+
+            if (existingAlbum != null)
+            {
+                existingAlbum.Thumbnail = file.Path;
+            }
+            else
+            {
+                var newAlbum = new AlbumModel
+                {
+                    Name = txtAlbumName.Text,
+                    Thumbnail = file.Path
+                };
+                albums.Add(newAlbum);
+            }
+            await SettingsLoader.SaveSettingsAsync(currentSettings);
+        }
+        catch (Exception ex)
+        {
+            Logger.Log(ex.Message, "AlbumView.LoadOnlineImage", Logger.LogLevelType.Error);
+        }
+    }
+
+
     private async Task LoadAlbumArtists()
     {
         ctartists?.Cancel();
@@ -142,7 +225,7 @@ public sealed partial class AlbumView : Page, INotifyPropertyChanged
                     .FirstOrDefault(a => a.Name == group.Key);
                 string thumbnail = IconHolder.Instance.DefaultArtist;
 
-                if (existingArtist != null && existingArtist.Thumbnail is string str)
+                if (existingArtist != null && existingArtist.Thumbnail is string str && !string.IsNullOrEmpty(str))
                 {
                     thumbnail = str;
                 }
@@ -177,7 +260,7 @@ public sealed partial class AlbumView : Page, INotifyPropertyChanged
                 foreach (var song in FilesInDatabase.rawSongs)
                 {
                     token.ThrowIfCancellationRequested();
-                    if (song.AlbumName is not null && song.AlbumName.Contains(AlbumName, StringComparison.OrdinalIgnoreCase))
+                    if (song.AlbumName is not null &&  song.AlbumName.Contains(AlbumName, StringComparison.OrdinalIgnoreCase))
                     {
                         results.Add(new SongModel
                         {
@@ -202,6 +285,7 @@ public sealed partial class AlbumView : Page, INotifyPropertyChanged
         }
         finally
         {
+            await Task.Delay(500);
             await LoadAlbumArtists();
         }
         foreach (var song in FoundSongs)
@@ -223,50 +307,9 @@ public sealed partial class AlbumView : Page, INotifyPropertyChanged
             });
         }
     }
+    #endregion
 
-    private readonly PlaylistDurationString _durationConverter = new();
-    public string FormatTotalDuration(int count)
-    {
-        return (string)_durationConverter.Convert(FoundSongs, typeof(string), null!, string.Empty);
-    }
-
-    private async void LoadAlbumCoverSaved()
-    {
-        if (_activeAlbum != null)
-        {
-            Uri fallbackUri = new Uri(IconHolder.Instance.DefaultAlbum);
-            var currentSettings = await SettingsLoader.LoadSettingsAsync();
-            var existing = currentSettings.AlbumsList?
-                .FirstOrDefault(a => a.Name == _activeAlbum.Name);
-            if (existing != null && !string.IsNullOrEmpty(existing.Thumbnail))
-            {
-                try
-                {
-                    imgAlbumCover.Source = new BitmapImage(new Uri(existing.Thumbnail));
-                }
-                catch (Exception ex)
-                {
-                    Logger.Log($"Failed to load thumbnail, reverting to default: {ex.Message}", "AlbumView.LoadAlbumCover", Logger.LogLevelType.Error);
-                    imgAlbumCover.Source = new BitmapImage(fallbackUri);
-                }
-            }
-            else
-            {
-
-                imgAlbumCover.Source = new BitmapImage(fallbackUri);
-            }
-        }
-    }
-    private void imgAlbumCover_Tapped(object sender, TappedRoutedEventArgs e)
-    {
-
-    }
-
-    private void txtRename_GotFocus(object sender, RoutedEventArgs e)
-    {
-        txtRename.SelectAll();
-    }
-
+    #region Button Click Events
     private void btnRename_Click(object sender, RoutedEventArgs e)
     {
         txtRename.Text = txtAlbumName.Text;
@@ -324,30 +367,11 @@ public sealed partial class AlbumView : Page, INotifyPropertyChanged
         {
             _isRenaming = false;
             btnRename.IsEnabled = true;
+            await Task.Delay(500);
+            Refresh();
         }
 
     }
-    private void OceanContentDialog_PrimaryRequested()
-    {
-        OceanContentDialog.HideDlg();
-        MainWindow.ShowWindow();
-    }
-
-    private void btnPlayAll_Click(object sender, RoutedEventArgs e)
-    {
-        var liststring = new List<string>();
-        foreach (var item in FoundSongs)
-        {
-            liststring.Add(item.FilePath);
-        }
-        QueueService.AddToQueueAndPlay(liststring, btnShuffle.IsChecked ?? false, false);
-    }
-
-    private void btnShuffle_Checked(object sender, RoutedEventArgs e)
-    {
-        QueueService.ToggleShuffle(btnShuffle.IsChecked ?? false);
-    }
-
     private async void btnAddSongs_Click(object sender, RoutedEventArgs e)
     {
         if (App.MainWindowInstance == null) return;
@@ -363,9 +387,10 @@ public sealed partial class AlbumView : Page, INotifyPropertyChanged
             var exist = FoundSongs.FirstOrDefault(p => p.FilePath == filepath);
             if (exist == null)
             {
-                if (AudioMetadata.ChangeAlbumName(song.Path, targetAlbum) == false)
+                if (AudioMetadata.ChangeAlbumName(song.Path, targetAlbum))
                 {
-                    Debug.WriteLine($"ERROR OCCURED IN ADDING {filepath} TO ALBUM: " + targetAlbum);
+                    FoundSongs.Add(await MetadataFetcher.GetSongModel(filepath));
+                    await LoadAlbumArtists();
                 }
             }
 
@@ -401,19 +426,15 @@ public sealed partial class AlbumView : Page, INotifyPropertyChanged
             await SettingsLoader.SaveSettingsAsync(currentSettings);
         }
     }
-    private async void Refresh()
+    private void btnPlayAll_Click(object sender, RoutedEventArgs e)
     {
-        try
+        var liststring = new List<string>();
+        foreach (var item in FoundSongs)
         {
-            await LoadAlbumFiles(txtAlbumName.Text);
+            liststring.Add(item.FilePath);
         }
-        catch (Exception ex)
-        {
-            Logger.Log("Failed to refresh album contents: " + ex.Message, "AlbumView.Refresh", Logger.LogLevelType.Error);
-        }
-
+        QueueService.AddToQueueAndPlay(liststring, btnShuffle.IsChecked ?? false, false);
     }
-
     private async void btnRefresh_Click(object sender, RoutedEventArgs e)
     {
         Refresh();
@@ -428,51 +449,6 @@ public sealed partial class AlbumView : Page, INotifyPropertyChanged
 
         OceanContentDialog.PrimaryRequested -= OceanContentDialog_PrimaryRequested;
     }
-    private void CheckInternet_SetImage()
-    {
-        LoadImage(CheckInternet.UrlToDownload);
-    }
-    public async void LoadImage(string filePath)
-    {
-        try
-        {
-            var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(filePath);
-            using (var stream = await file.OpenAsync(Windows.Storage.FileAccessMode.Read))
-            {
-                var bitmap = new BitmapImage();
-                await bitmap.SetSourceAsync(stream);
-                imgAlbumCover.Source = bitmap;
-            }
-            var currentSettings = await SettingsLoader.LoadSettingsAsync();
-            var albums = currentSettings.AlbumsList;
-            var existingAlbum = albums.FirstOrDefault(a => a.Name == txtAlbumName.Text);
-
-            if (existingAlbum != null)
-            {
-                existingAlbum.Thumbnail = file.Path;
-            }
-            else
-            {
-                var newAlbum = new AlbumModel
-                {
-                    Name = txtAlbumName.Text,
-                    Thumbnail = file.Path
-                };
-                albums.Add(newAlbum);
-            }
-            await SettingsLoader.SaveSettingsAsync(currentSettings);
-        }
-        catch (Exception ex)
-        {
-            Logger.Log(ex.Message, "AlbumView.LoadOnlineImage", Logger.LogLevelType.Error);
-        }
-    }
-
-    private void ppArtist_Tapped(object sender, TappedRoutedEventArgs e)
-    {
-
-    }
-
     private void HyperlinkButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is HyperlinkButton hyp && hyp.DataContext is ArtistShow artist && artist.ArtistName is string artistname)
@@ -509,14 +485,44 @@ public sealed partial class AlbumView : Page, INotifyPropertyChanged
 
     private async void btnAddtoQueue_Click(object sender, RoutedEventArgs e)
     {
-        var liststring = new List<string>();
-        foreach (var item in FoundSongs)
-        {
-            liststring.Add(item.FilePath);
-        }
-        QueueService.AddToQueueAndPlay(liststring, false, false);
+        QueueService.AddToQueue(FoundSongs);
         ttAddedtoQueue.IsOpen = true;
         await Task.Delay(2000);
         ttAddedtoQueue.IsOpen = false;
     }
+
+    #endregion
+
+    #region Helper
+    public string FormatTotalDuration(int count)
+    {
+        return (string)_durationConverter.Convert(FoundSongs, typeof(string), null!, string.Empty);
+    }
+    private void OceanContentDialog_PrimaryRequested()
+    {
+        OceanContentDialog.HideDlg();
+        MainWindow.ShowWindow();
+    }
+    private void CheckInternet_SetImage()
+    {
+        LoadImage(CheckInternet.UrlToDownload);
+    }
+
+    #endregion
+
+    #region Miscellaneous 
+    private void txtRename_GotFocus(object sender, RoutedEventArgs e)
+    {
+        txtRename.SelectAll();
+    }
+
+
+
+    private void btnShuffle_Checked(object sender, RoutedEventArgs e)
+    {
+        QueueObjects.QueueInstance.IsQueuePageShuffleEnabled = btnShuffle.IsChecked ?? false;
+        QueueService.ToggleShuffle(btnShuffle.IsChecked ?? false);
+    }
+
+    #endregion
 }
