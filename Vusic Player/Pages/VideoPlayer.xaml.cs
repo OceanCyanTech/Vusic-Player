@@ -314,7 +314,7 @@ namespace Vusic_Player.Pages
                             ZoomService.Set(PlayerService.Masterplayer.Config.Video.Zoom + 10);
                         }
                     }
-                    else if (isCtrlDown && (keyArgs.Key == VirtualKey.Add || (int)keyArgs.Key == 0xBD))
+                    else if (isCtrlDown && (keyArgs.Key == VirtualKey.Subtract || (int)keyArgs.Key == 0xBD))
                     {
                         keyArgs.Handled = true;
                         if (PlayerService.Masterplayer != null)

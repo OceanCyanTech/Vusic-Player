@@ -158,7 +158,9 @@ namespace Vusic_Player.Pages.Views
             Debug.WriteLine("BTNNEWSHOW");
             OceanContentDialog.PrimaryRequested += (async () =>
             {
-                var newshow = new Show { Name = Instance.ShowName, Description = Instance.Description, Genre = Instance.Genre, Creators = Instance.Creators, Crew = Instance.Cast, Directory = Instance.Directory, ShowID = Instance.ShowID, Tags = Instance.Tags, Poster = Instance.PosterPath };
+                var seasons = await ShowManager.GetSeasons(Instance.Directory);
+                Debug.WriteLine("SEASONS: " + seasons.Count);
+                var newshow = new Show { Name = Instance.ShowName, Description = Instance.Description, Genre = Instance.Genre, Creators = Instance.Creators, Crew = Instance.Cast, Directory = Instance.Directory, ShowID = Instance.ShowID, Tags = Instance.Tags, Poster = Instance.PosterPath, SeasonCount = seasons.Count };
                 Debug.WriteLine(newshow.Name);
                 Instance.ShowsMaster.Add(newshow);
                 var currentSettings = await SettingsLoader.LoadSettingsAsync();

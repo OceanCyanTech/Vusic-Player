@@ -42,7 +42,6 @@ namespace Vusic_Player.Pages.Views
         public EntireMusicLibrary()
         {
             InitializeComponent();
-            //  FirstTimeLaunch();
             AllAvailableSongs.CollectionChanged -= AllAvailableSongs_CollectionChanged;
             AllAvailableSongs.CollectionChanged += AllAvailableSongs_CollectionChanged;
             foldersListOpened.CollectionChanged -= FoldersListOpened_CollectionChanged;
@@ -57,32 +56,6 @@ namespace Vusic_Player.Pages.Views
             LoadFolders();
 
 
-        }
-        private async void FirstTimeLaunch()
-        {
-
-            grdViewFolders.ItemsSource = foldersListOpened;
-
-            var currentSettings = await SettingsLoader.LoadSettingsAsync();
-            var folders = currentSettings.SavedFoldersOpened;
-            bool isfirsttimelaunch = currentSettings.IsFirstTimeLaunchMusicLib;
-            Debug.WriteLine("DUFUF " + isfirsttimelaunch);
-            if (isfirsttimelaunch == true)
-            {
-                currentSettings.IsFirstTimeLaunchMusicLib = false;
-                var userPaths = UserDataPaths.GetDefault();
-                foldersListOpened.Add(new FoldersListOpened { FolderName = "Music Folder", FolderPath = userPaths.Music, isChecked = true, Show = true });
-                folders.Add(new FoldersListOpened { FolderName = "Music Folder", FolderPath = userPaths.Music, isChecked = true, Show = true });
-                foldersListOpened.Add(new FoldersListOpened { FolderName = "Pictures Folder", FolderPath = userPaths.Pictures, isChecked = true, Show = true });
-                folders.Add(new FoldersListOpened { FolderName = "Pictures Folder", FolderPath = userPaths.Pictures, isChecked = true, Show = true });
-                foldersListOpened.Add(new FoldersListOpened { FolderName = "Videos Folder", FolderPath = userPaths.Videos, isChecked = true, Show = true });
-                folders.Add(new FoldersListOpened { FolderName = "Videos Folder", FolderPath = userPaths.Videos, isChecked = true, Show = true });
-                foldersListOpened.Add(new FoldersListOpened { FolderName = "Downloads Folder", FolderPath = userPaths.Downloads, isChecked = true, Show = true });
-                folders.Add(new FoldersListOpened { FolderName = "Downloads Folder", FolderPath = userPaths.Downloads, isChecked = true, Show = true });
-                foldersListOpened.Add(new FoldersListOpened { FolderName = "Documents Folder", FolderPath = userPaths.Documents, isChecked = true, Show = true });
-                folders.Add(new FoldersListOpened { FolderName = "Documents Folder", FolderPath = userPaths.Documents, isChecked = true, Show = true });
-                await SettingsLoader.SaveSettingsAsync(currentSettings);
-            }
         }
         private void FoldersListOpened_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {

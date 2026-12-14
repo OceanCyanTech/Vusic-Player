@@ -91,7 +91,7 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
                 foreach (var show in currentSettings.Shows)
                 {
                     var seasoncountstring = $"{show.SeasonCount} {(show.SeasonCount == 1 ? "season" : "seasons")}";
-                    MasterSearchIndex.ShowsMaster.Add(new Show { Poster = show.Poster ?? IconHolder.Instance.DefaultShow, ShowID = show.ShowID, SeasonCountString = seasoncountstring, Name = show.Name, Description = show.Description, Crew = show.Crew, Creators = show.Creators, Tags = show.Tags, Directory = show.Directory });
+                    MasterSearchIndex.ShowsMaster.Add(new Show { Poster = show.Poster ?? IconHolder.Instance.DefaultShow, ShowID = show.ShowID,  Name = show.Name, Description = show.Description, Crew = show.Crew, Creators = show.Creators, Tags = show.Tags, Directory = show.Directory });
                 }
                 grdViewShows.ItemsSource = MasterSearchIndex.ShowsMaster;
                 //     MasterSearchIndex.ShowsMaster.CollectionChanged += MasterSearchIndex.ShowsMaster_CollectionChanged; ;
@@ -489,11 +489,11 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
         {
             if (App.MainWindowInstance == null) return;
             OceanContentDialog.Show("Create New Show Model", "Create", "", "Cancel", OceanDialogWindow.ContentType.ShowModel, OceanContentDialogDefault.Primary, XamlRoot, 600, 760, OceanContentDialogType.Elevated, App.MainWindowInstance, "addicon", "", "", new System.Collections.ObjectModel.ObservableCollection<SongModel>(), "", "", "", "", "", new PlaylistItem(), false, false);
-            Debug.WriteLine("BTNNEWSHOW");
             OceanContentDialog.PrimaryRequested += (async () =>
             {
-                var newshow = new Show { Name = Instance.ShowName, Description = Instance.Description, Genre = Instance.Genre, Creators = Instance.Creators, Crew = Instance.Cast, Directory = Instance.Directory, ShowID = Instance.ShowID, Tags = Instance.Tags, Poster = Instance.PosterPath };
-                Debug.WriteLine(newshow.Name);
+                var seasons = await ShowManager.GetSeasons(Instance.Directory);
+                Debug.WriteLine("SEASONS: " + seasons.Count);
+                var newshow = new Show { Name = Instance.ShowName, Description = Instance.Description, Genre = Instance.Genre, Creators = Instance.Creators, Crew = Instance.Cast, Directory = Instance.Directory, ShowID = Instance.ShowID, Tags = Instance.Tags, Poster = Instance.PosterPath, SeasonCount = seasons.Count };
                 Instance.ShowsMaster.Add(newshow);
                 var currentSettings = await SettingsLoader.LoadSettingsAsync();
                 currentSettings.Shows.Add(newshow);

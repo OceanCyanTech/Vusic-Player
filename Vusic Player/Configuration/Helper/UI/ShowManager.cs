@@ -1,10 +1,16 @@
-﻿using System;
+﻿// Copyright © OceanCyan Tech 2026 - Vusic Player Version 1.0.8.0 (Build 241126) . All Rights Reserved.
+// Licensed under the GNU License. See LICENSE in the project root.
+
+using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Vusic_Player.Configuration.ClassModels;
+using Vusic_Player.Configuration.Helper.FileSystem;
 using Vusic_Player.Configuration.UserSettings;
 
 namespace Vusic_Player.Configuration.Helper.UI
@@ -42,6 +48,57 @@ namespace Vusic_Player.Configuration.Helper.UI
                 }
             }
         }
+        public static async Task<List<string>> GetEpisodes(string SeasonDirectory)
+        {
+            var episodes = new List<string>();
+            var episodePatterns = new List<string> {
+                @"(?i)(?:s\d+)?e(\d+)\b", @"(?i)e(\d+)(?:[-_]?e?(\d+))?\b",
+                @"(?i)\b(?:ep|episode)(?:\s*|\s*\.\s*)(\d+)\b", @"(?i)\b\d+x(\d+)\b",
+                @"\[(\d+)\]", @"\((\d+)\)", @"(?<=\s+|-|_|#)(\d+)(?=\.\w+$|\s+|-|_)"
+            };
+            var videoFiles = Directory.EnumerateFiles(SeasonDirectory)
+                                            .Where(file => File.Exists(file) && ExtensionVerifier.FileTypeExtension(file) == ExtensionVerifier.FileTypeEnum.Video)
+                                            .OrderBy(file => file)
+                                            .ToList();
+            foreach (var video in videoFiles)
+            {
+                foreach (var episodePattern in episodePatterns)
+                {
+                    Match match = Regex.Match(Path.GetFileName(video), episodePattern, RegexOptions.IgnoreCase);
+                    if (match.Success)
+                    {
+                        episodes.Add(video);
+                    }
+                }
+            }
+            return episodes.OrderBy(p => p).ToList();
+        }
+        public static async Task<List<SeasonItem>> GetSeasons(string ShowDirectory)
+        {
+            var seasons = new ObservableCollection<SeasonItem>();
+            Debug.WriteLine("Checkpoint 1");
+            string seasonpattern = @"\b(season\s*|s[\s._-]*?)(\d+)\b";
+            var primaryFolders = Directory.GetDirectories(ShowDirectory, "*", SearchOption.TopDirectoryOnly).ToList();
+            primaryFolders.Insert(0, ShowDirectory);
+            foreach (var path in primaryFolders)
+            {
+                Debug.WriteLine("Checkpoint: " + path);
+
+                Match match = Regex.Match(new DirectoryInfo(path).Name, seasonpattern, RegexOptions.IgnoreCase);
+                if (match.Success)
+                {
+                    Debug.WriteLine("Checkpoint Match success: ");
+
+                    int seasonNumber = Convert.ToInt32(match.Groups[2].Value);
+                    Debug.WriteLine("Checkpoint Season Count: " + seasonNumber);
+
+                    var episodes = await GetEpisodes(path);
+                    seasons.Add(new SeasonItem { Episodes = new List<string>(episodes), Path = path, SeasonID = Guid.NewGuid().ToString(), SeasonNumber = seasonNumber });
+                }
+            }
+
+            return seasons.OrderBy(p => p.SeasonName).ToList();
+        }
         public static ObservableCollection<EpisodeModel> EpisodeList = new();
         public static async void LoadAvailableShow(string EpisodePath)
         {
@@ -69,7 +126,7 @@ namespace Vusic_Player.Configuration.Helper.UI
                             var primaryFolders = Directory.GetDirectories(rootPath, "*", SearchOption.TopDirectoryOnly).ToList();
                             primaryFolders.Insert(0, rootPath);
 
-                            string pattern = @"\b(season\s*|s)(\d+)\b";
+                            string pattern = @"\b(season\s*|s[\s._-]*?)(\d+)\b";
 
                             foreach (string path in primaryFolders)
                             {

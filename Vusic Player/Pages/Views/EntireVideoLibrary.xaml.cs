@@ -936,7 +936,7 @@ namespace Vusic_Player.Pages.Views
             foreach (var show in shows)
             {
                 Debug.WriteLine("SHOW BEING ADDED IS :" + show.Name);
-                showsAll.Add(new Show { Name = show.Name, AddedSeasons = show.AddedSeasons, Creators = show.Creators, ShowID = show.ShowID, Crew = show.Crew, Description = show.Description, Genre = show.Genre, Poster = show.Poster, ReleaseDate = show.ReleaseDate, ReleaseDateString = show.ReleaseDate.ToString("dd MMMM yyyy"), SeasonCountString = $"• {show.SeasonCount} {(show.SeasonCount == 1 ? "season" : "seasons")}", SeasonCount = show.SeasonCount, Tags = show.Tags });
+                showsAll.Add(new Show { Name = show.Name, AddedSeasons = show.AddedSeasons, Creators = show.Creators, ShowID = show.ShowID, Crew = show.Crew, Description = show.Description, Genre = show.Genre, Poster = show.Poster, ReleaseDate = show.ReleaseDate, ReleaseDateString = show.ReleaseDate.ToString("dd MMMM yyyy"),  SeasonCount = show.SeasonCount, Tags = show.Tags });
             }
             Debug.WriteLine("Show3");
             //UI 

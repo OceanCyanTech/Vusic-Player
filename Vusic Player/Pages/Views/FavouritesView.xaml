@@ -8,11 +8,14 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:controls="using:Vusic_Player.UI.UserViews.Controls"
     mc:Ignorable="d">
     <Page.Resources>
-
         <local:FavToItems x:Key="CountToFavConv"/>
- 
     </Page.Resources>
-    <Grid Margin="30, 30" RowSpacing="30">
+    <Grid Margin="50, 20" RowSpacing="30">
+        <Grid.ContextFlyout>
+            <MenuFlyout>
+                <MenuFlyoutItem Icon="Add" Text="Add Items To Favourites" Click="btnAddItemsToFav_Click"/>
+            </MenuFlyout>
+        </Grid.ContextFlyout>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -20,22 +23,22 @@
         </Grid.RowDefinitions>
         <TextBlock FontFamily="{StaticResource GlobalFontHolder}"  Text="{x:Bind FavouritesItemsCol.Count, Mode=OneWay, Converter={StaticResource CountToFavConv}}" Name="txtFavouritesCount"></TextBlock>
         <StackPanel Orientation="Horizontal" Grid.Row="1" Spacing="10">
-        <Button Background="Transparent" Name="btnPlayAll" Click="btnPlayAll_Click">
+        <Button CornerRadius="12" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" Name="btnPlayAll" Click="btnPlayAll_Click">
             <StackPanel Orientation="Horizontal" Spacing="10">
                     <Image Width="20" Source="{Binding Play, Source={StaticResource GlobalIconHolder}}"/>
-                    <TextBlock FontFamily="{StaticResource GlobalFontHolder}"  Text="Play All"/>
+                    <TextBlock FontFamily="{StaticResource GlobalFontHolder}" VerticalAlignment="Center" Text="Play All"/>
             </StackPanel>
             </Button>
-            <Button Background="Transparent" Name="btnAddtoQueue" Click="btnAddtoQueue_Click">
+            <Button  CornerRadius="12" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"  Name="btnAddtoQueue" Click="btnAddtoQueue_Click">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <Image Width="20" Source="{Binding AddToQueue, Source={StaticResource GlobalIconHolder}}"/>
-                    <TextBlock FontFamily="{StaticResource GlobalFontHolder}"  Text="Add to Queue"/>
+                    <TextBlock FontFamily="{StaticResource GlobalFontHolder}"  Text="Add to Queue" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
-            <Button Background="Transparent" Name="btnAddItemsToFav" Click="btnAddItemsToFav_Click">
+            <Button  CornerRadius="12" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"  Name="btnAddItemsToFav" Click="btnAddItemsToFav_Click">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <Image Width="20" Source="{Binding AddIcon, Source={StaticResource GlobalIconHolder}}"/>
-                    <TextBlock FontFamily="{StaticResource GlobalFontHolder}"  Text="Add new items to Favourites"/>
+                    <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource GlobalFontHolder}"  Text="Add new items to Favourites"/>
                 </StackPanel>
             </Button>
         </StackPanel>

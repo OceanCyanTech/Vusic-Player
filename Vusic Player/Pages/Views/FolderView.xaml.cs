@@ -322,18 +322,14 @@ namespace Vusic_Player.Pages.Views
 
             foreach (var segment in segments)
             {
-                // Reconstruct the full path incrementally for each folder level
                 if (string.IsNullOrEmpty(runningPath))
                 {
-                    // Handles the drive root (e.g., "C:")
                     runningPath = segment.Contains(":") ? segment + Path.DirectorySeparatorChar : segment;
                 }
                 else
                 {
                     runningPath = Path.Combine(runningPath, segment);
                 }
-
-                // Add the object containing both pieces of data
                 BreadcrumbItems.Add(new FolderModel
                 {
                     FolderName = segment,

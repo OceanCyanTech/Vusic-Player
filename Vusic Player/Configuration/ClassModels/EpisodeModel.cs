@@ -8,8 +8,18 @@ namespace Vusic_Player.Configuration.ClassModels
 {
     public class EpisodeModel : INotifyPropertyChanged
     {
-        public string? EpisodeName { get; set; }
-        public string? EpisodeCount { get; set; }
+        private string _episodeName = "";
+        public string EpisodeName
+        {
+            get => _episodeName;
+            set { _episodeName = value; OnPropertyChanged(); }
+        }
+        private string _episodeCount = "";
+        public string EpisodeCount
+        {
+            get => _episodeCount;
+            set { _episodeCount = value; OnPropertyChanged(); }
+        }
         private string _description = "No description available!";
         private string _duration = "00:00:00";
         public string Description

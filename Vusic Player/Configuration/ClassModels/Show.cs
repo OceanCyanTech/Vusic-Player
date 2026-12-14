@@ -1,4 +1,7 @@
-﻿using Microsoft.UI.Dispatching;
+﻿// Copyright © OceanCyan Tech 2026 - Vusic Player Version 1.0.8.0 (Build 241126) . All Rights Reserved.
+// Licensed under the GNU License. See LICENSE in the project root.
+
+using Microsoft.UI.Dispatching;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -59,12 +62,7 @@ namespace Vusic_Player.Configuration.ClassModels
             set { if (_releaseDateString != value) { _releaseDateString = value; OnPropertyChanged(); } }
         }
 
-        private string _seasonCountString = "0 seasons";
-        public string SeasonCountString
-        {
-            get => _seasonCountString;
-            set { if (_seasonCountString != value) { _seasonCountString = value; OnPropertyChanged(); } }
-        }
+        public string SeasonCountString => $"• {SeasonCount} {(SeasonCount == 1 ? "season": "seasons")}";
 
         private string _creators = "";
         public string Creators
@@ -99,7 +97,7 @@ namespace Vusic_Player.Configuration.ClassModels
         public int SeasonCount
         {
             get => _seasonCount;
-            set { if (_seasonCount != value) { _seasonCount = value; OnPropertyChanged(); } }
+            set { if (_seasonCount != value) { _seasonCount = value; OnPropertyChanged(); OnPropertyChanged(SeasonCountString); } }
         }
 
         private string _crew = "";

@@ -628,7 +628,7 @@ namespace Vusic_Player.Pages
             foreach (var show in currentSettings.Shows)
             {
                 var seasoncountstring = $"• {show.SeasonCount} {(show.SeasonCount == 1 ? "season" : "seasons")}";
-                newObservableShows.Add(new Show { Poster = show.Poster ?? IconsInstance.DefaultShow, ShowID = show.ShowID, SeasonCountString = seasoncountstring, Name = show.Name, Description = show.Description, Crew = show.Crew, Creators = show.Creators, Tags = show.Tags, Directory = show.Directory, ReleaseDate = show.ReleaseDate });
+                newObservableShows.Add(new Show { Poster = show.Poster ?? IconsInstance.DefaultShow, ShowID = show.ShowID, Name = show.Name, Description = show.Description, Crew = show.Crew, Creators = show.Creators, Tags = show.Tags, Directory = show.Directory, ReleaseDate = show.ReleaseDate });
             }
             foreach (var playlist in currentSettings.SavedPlaylists)
             {
