@@ -22,6 +22,7 @@ using Vusic_Player.Configuration.AppConfig;
 using Vusic_Player.Configuration.ClassModels;
 using Vusic_Player.Configuration.Helper.AudioProperties;
 using Vusic_Player.Configuration.Helper.FileSystem;
+using Vusic_Player.Configuration.Helper.UI;
 using Vusic_Player.Configuration.Helper.UI.Creation;
 using Vusic_Player.Configuration.Helper.UI.Customization;
 using Vusic_Player.Configuration.Playback;
@@ -627,8 +628,8 @@ namespace Vusic_Player.Pages
             IconsInstance.SkipAhead = $"ms-appx:///Assets/Themes/{currentSettings.Theme}/{skipAheadIcon}";
             foreach (var show in currentSettings.Shows)
             {
-                var seasoncountstring = $"• {show.SeasonCount} {(show.SeasonCount == 1 ? "season" : "seasons")}";
-                newObservableShows.Add(new Show { Poster = show.Poster ?? IconsInstance.DefaultShow, ShowID = show.ShowID, Name = show.Name, Description = show.Description, Crew = show.Crew, Creators = show.Creators, Tags = show.Tags, Directory = show.Directory, ReleaseDate = show.ReleaseDate });
+                var seasoncount = await ShowManager.GetSeasons(show.Directory);
+                newObservableShows.Add(new Show { Poster = show.Poster ?? IconsInstance.DefaultShow, ShowID = show.ShowID, Name = show.Name, Description = show.Description, Crew = show.Crew, Creators = show.Creators, Tags = show.Tags, Directory = show.Directory, ReleaseDate = show.ReleaseDate, SeasonCount = seasoncount.Count });
             }
             foreach (var playlist in currentSettings.SavedPlaylists)
             {

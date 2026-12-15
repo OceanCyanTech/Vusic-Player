@@ -24,6 +24,7 @@ using Vusic_Player.Configuration.Helper.UI;
 using Vusic_Player.Configuration.Helper.UI.Customization;
 using Vusic_Player.Configuration.Playback;
 using Vusic_Player.Configuration.UserSettings;
+using Vusic_Player.Configuration.Vusic_API_CORE;
 using Vusic_Player.MediaProperties.VideoProperties;
 using Vusic_Player.Pages;
 using Vusic_Player.UI.Dialogs.OceanDialogConfig;
@@ -234,6 +235,12 @@ namespace Vusic_Player.Configuration
                     //conf.Video.SuperResolution = true;
                     Masterplayer = new Player();
                 }
+                var metadata = await VusicAPIMediaProperties.GetFileInfo(fiPath);
+                var audiobitrate = metadata.AudioBitrate;
+
+                Debug.WriteLine("AUDIO BITRATE: "+ audiobitrate);
+                Debug.WriteLine("AUDIO SAMPLE RATE: "+ metadata.SampleRate);
+                Debug.WriteLine("AUDIO CHANNEL COUNT: "+ metadata.Channels);
                 CurrentPlayingPath = fiPath;
                 PlayerServiceInstance.CurrentPlayingMediaPath = fiPath;
 				//FileAttributes originalAttributes = File.GetAttributes(fiPath);

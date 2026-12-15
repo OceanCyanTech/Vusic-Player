@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Vusic_Player.Configuration;
+using Vusic_Player.Configuration.Helper.FileSystem;
 using Vusic_Player.Configuration.Helper.UI;
 using Vusic_Player.Configuration.Helper.VideoProperties;
 using Vusic_Player.Configuration.Playback;
@@ -36,10 +37,18 @@ namespace Vusic_Player.UI.UserViews.Controls.OceanDialogControls
             ifbError.Title = FileInfo.HighlightErrorTitle;
             ifbError.Severity = InfoBarSeverity.Error;
         }
-
+        
         public void ScrollIntoView()
         {
             ifbError.IsOpen = false;
+            if(ExtensionVerifier.FileTypeExtension(media.FilePath) == ExtensionVerifier.FileTypeEnum.Video)
+            {
+                selBarVideo.IsSelected = true;
+            }
+            else
+            {
+                selBarAudio.IsSelected = true;
+            }
             stkMain.StartBringIntoView(new BringIntoViewOptions()
             {
                 AnimationDesired = true,
@@ -134,6 +143,23 @@ namespace Vusic_Player.UI.UserViews.Controls.OceanDialogControls
                 ttFilePath.IsOpen = true;
                 await Task.Delay(2000);
                 ttFilePath.IsOpen = false;
+            }
+        }
+
+        private void SelectorBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+        {
+            if(sender is SelectorBar selBar)
+            {
+                if(selBar.SelectedItem == selBarAudio)
+                {
+                    media.AudioMetadataVisibilityFileInfo = Visibility.Visible;
+                    media.VideoMetadataVisibilityFileInfo = Visibility.Collapsed;
+                }
+                else
+                {
+                    media.AudioMetadataVisibilityFileInfo = Visibility.Collapsed;
+                    media.VideoMetadataVisibilityFileInfo = Visibility.Visible;
+                }
             }
         }
     }

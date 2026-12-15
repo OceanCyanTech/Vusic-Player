@@ -13,6 +13,7 @@ namespace Vusic_Player.Configuration.ClassModels
         private string _mainShowDirectory = "";
         private List<EpisodeModel> _episodes = new();
         private List<PlaylistItem> _seasons = new();
+        private List<SeasonItem> _season = new();
         private bool _isFromFirst = true;
         private int _currentSeasonNumber = 1;
 
@@ -51,6 +52,11 @@ namespace Vusic_Player.Configuration.ClassModels
         {
             get => _seasons;
             set => SetField(ref _seasons, value);
+        }
+        public List<SeasonItem> ShowSeasons
+        {
+            get => _season;
+            set => SetField(ref _season, value);
         }
         private DateTimeOffset _releaseDate;
         public DateTimeOffset ReleaseDate

@@ -8,8 +8,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:ani="using:CommunityToolkit.WinUI.Animations"
     mc:Ignorable="d">
     <UserControl.Resources>
-        <local:CountToVisibility x:Key="CountToEmpty"/>
-        <local:CountToVisibilityReverse x:Key="CountToGridView"/>
+        <local:CountToVisibility x:Key="EmptyContentVisibility"/>
+        <local:CountToVisibilityReverse x:Key="MainContentVisibility"/>
     </UserControl.Resources>
     <Grid ColumnSpacing="30" Margin="0, 30" HorizontalAlignment="Center">
    
@@ -46,7 +46,7 @@
                 <TextBlock  FontFamily="{StaticResource GlobalFontHolder}"  Grid.Column="1" Text="Loading Episodes..." Style="{StaticResource BodyLargeStrongTextBlockStyle}"/>
             </Grid>
         </TeachingTip>
-        <Grid Visibility="{x:Bind Instance.ShowsMaster.Count, Converter={StaticResource CountToGridView}, Mode=OneWay}"  Grid.Column="1" Name="grdRecents" HorizontalAlignment="Left">
+        <Grid Visibility="{x:Bind Instance.ShowsMaster.Count, Converter={StaticResource MainContentVisibility}, Mode=OneWay}"  Grid.Column="1" Name="grdRecents" HorizontalAlignment="Left">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"></RowDefinition>
                 <RowDefinition ></RowDefinition>
@@ -82,24 +82,20 @@
                 <StackPanel Name="selectMoreOptions" Visibility="Collapsed" Margin="0, 5" Orientation="Horizontal">
                     <CheckBox FontFamily="{StaticResource GlobalFontHolder}"  Content="Select all" Tag="Selectallcontinuewatch" Name="chckSelectAll" Visibility="Visible" Checked="chckSelectAll_Checked" Unchecked="chckSelectAll_Checked">
                         <CheckBox.Resources>
-                            <!-- Checked State (Background box fill) -->
                             <SolidColorBrush x:Key="CheckBoxFillColorDefault" Color="{StaticResource GlobalAccentColor}"/>
                             <SolidColorBrush x:Key="CheckBoxFillColorPointerOver" Color="{StaticResource GlobalAccentColorPointerOver}"/>
                             <SolidColorBrush x:Key="CheckBoxFillColorPressed" Color="{StaticResource GlobalAccentColorPointerPressed}"/>
                             <SolidColorBrush x:Key="CheckBoxFillColorDisabled" Color="#2A2A2A"/>
 
-                            <!-- Checkmark Glyph Color (The tick mark inside the box) -->
                             <SolidColorBrush x:Key="CheckBoxCheckGlyphForeground" Color="#000000"/>
                             <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundPointerOver" Color="#000000"/>
                             <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundPressed" Color="#000000"/>
                             <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundDisabled" Color="#707070"/>
 
-                            <!-- Unchecked State (Empty box outline border) -->
                             <SolidColorBrush x:Key="CheckBoxStrokeColorDefault" Color="#808080"/>
                             <SolidColorBrush x:Key="CheckBoxStrokeColorPointerOver" Color="#B0B0B0"/>
                             <SolidColorBrush x:Key="CheckBoxStrokeColorPressed" Color="#606060"/>
 
-                            <!-- Text Label Foreground -->
                             <SolidColorBrush x:Key="CheckBoxForeground" Color="#FFFFFF"/>
                             <SolidColorBrush x:Key="CheckBoxForegroundPointerOver" Color="#FFFFFF"/>
                             <SolidColorBrush x:Key="CheckBoxForegroundPressed" Color="#CCCCCC"/>
@@ -121,7 +117,7 @@ ItemClick="grdViewShows_ItemClick"  Margin="0, 20" >
                         <Grid RowSpacing="10" ToolTipService.ToolTip="{Binding Name}">
 
                             <Grid.ContextFlyout>
-                                <MenuFlyout Opened="MenuFlyout_Opened">
+                                <MenuFlyout >
                                     <MenuFlyoutItem FontFamily="{StaticResource GlobalFontHolder}"  Name="mnftOpenShow" Click="mnftOpenShow_Click" Text="Open Show">
                                         <MenuFlyoutItem.Icon>
                                             <FontIcon Glyph="&#xE8A7;"></FontIcon>
@@ -560,7 +556,7 @@ Foreground="{ThemeResource SystemControlPageTextBaseMediumBrush}"/>
             </Grid>
 
         </TeachingTip>
-        <Grid HorizontalAlignment="Center" Name="grdEmptySuggestions" Visibility="{x:Bind Instance.ShowsMaster.Count, Converter={StaticResource CountToEmpty}, Mode=OneWay}" Grid.Column="1">
+        <Grid HorizontalAlignment="Center" Name="grdEmptySuggestions" Visibility="{x:Bind Instance.ShowsMaster.Count, Converter={StaticResource EmptyContentVisibility}, Mode=OneWay}" Grid.Column="1">
             <StackPanel Orientation="Vertical" Spacing="15">
                 <StackPanel Orientation="Vertical" Spacing="20">
                     <Image Width="90" Source="{Binding DefaultShow, Source={StaticResource GlobalIconHolder}}"></Image>

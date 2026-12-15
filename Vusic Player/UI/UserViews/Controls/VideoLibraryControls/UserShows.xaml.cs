@@ -1,6 +1,7 @@
-// Copyright © OceanCyan Tech 2026 - Vusic Player Version 1.0.8.0 (Build 161126) . All Rights Reserved.
+// Copyright © OceanCyan Tech 2026 - Vusic Player Version 1.0.8.0 (Build 241126) . All Rights Reserved.
 // Licensed under the GNU License. See LICENSE in the project root.
 
+#region Namespaces
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -12,24 +13,24 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Vusic_Player.Configuration.ClassModels;
 using Vusic_Player.Configuration.Helper.FileSystem;
 using Vusic_Player.Configuration.Helper.UI;
 using Vusic_Player.Configuration.Helper.UI.Creation;
-using Vusic_Player.Configuration.Helper.UI.Customization;
 using Vusic_Player.Configuration.Playback;
 using Vusic_Player.Configuration.UserSettings;
 using Vusic_Player.Pages;
 using Vusic_Player.Pages.Views;
-using Vusic_Player.UI.Dialogs.OceanDialogConfig;
+using Vusic_Player.UI.Dialogs.OceanDialogConfig; 
+#endregion
 
 
 
 
 namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
 {
+    #region Converters
     public class CountToVisibility : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, string language)
@@ -63,123 +64,17 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
         {
             throw new NotImplementedException();
         }
-    }
+    } 
+    #endregion
 
     public sealed partial class UserShows : UserControl
     {
-        private bool _isLoadingData = false;
+        #region Fields
+        #endregion
         public UserShows()
         {
             InitializeComponent();
-            //  MasterSearchIndex.ShowsMaster = new ObservableCollection<Show>(MasterSearchIndex.ShowsMaster);
-            //   grdViewShows.ItemsSource = MasterSearchIndex.ShowsMaster;
-            //           UpdateUI();
-            //  LoadShows();
-            //  PlaylistCreation.ShowCreationCallAdd -= PlaylistCreation_ShowCreationCallAdd;
-            //   PlaylistCreation.ShowCreationCallAdd += PlaylistCreation_ShowCreationCallAdd;
-        }
 
-        private async void LoadShows()
-        {
-            if (_isLoadingData) return;
-            _isLoadingData = true;
-            try
-            {
-                Debug.WriteLine("Load Shows");
-                MasterSearchIndex.ShowsMaster.Clear();
-                var currentSettings = await SettingsLoader.LoadSettingsAsync();
-                foreach (var show in currentSettings.Shows)
-                {
-                    var seasoncountstring = $"{show.SeasonCount} {(show.SeasonCount == 1 ? "season" : "seasons")}";
-                    MasterSearchIndex.ShowsMaster.Add(new Show { Poster = show.Poster ?? IconHolder.Instance.DefaultShow, ShowID = show.ShowID,  Name = show.Name, Description = show.Description, Crew = show.Crew, Creators = show.Creators, Tags = show.Tags, Directory = show.Directory });
-                }
-                grdViewShows.ItemsSource = MasterSearchIndex.ShowsMaster;
-                //     MasterSearchIndex.ShowsMaster.CollectionChanged += MasterSearchIndex.ShowsMaster_CollectionChanged; ;
-                UpdateUI();
-            }
-            finally
-            {
-                _isLoadingData = false;
-            }
-        }
-
-        //private async void ShowsMaster_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-        //{
-        //    if (_isLoadingData || _isSavingShow) return;
-        //    if (e.Action == NotifyCollectionChangedAction.Remove ||
-        //    e.Action == NotifyCollectionChangedAction.Add ||
-        //    e.Action == NotifyCollectionChangedAction.Move)
-        //    {
-        //        Debug.WriteLine("Moved");
-        //        var currentSettings = await SettingsLoader.LoadSettingsAsync();
-        //        currentSettings.Shows = MasterSearchIndex.ShowsMaster;
-        //       // MasterSearchIndex.ShowsMaster = MasterSearchIndex.ShowsMaster;
-        //        await SettingsLoader.SaveSettingsAsync(currentSettings);
-        //        UpdateUI();
-
-        //    }
-        //}
-
-        //     ObservableCollection<Show> ShowsMaster = MasterSearchIndex.ShowsMaster;
-
-        private void UpdateUI()
-        {
-            grdLoading.Visibility = Visibility.Collapsed;
-            if (MasterSearchIndex.ShowsMaster.Count == 0)
-            {
-                grdRecents.Visibility = Visibility.Collapsed;
-                grdEmptySuggestions.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                grdRecents.Visibility = Visibility.Visible;
-                grdEmptySuggestions.Visibility = Visibility.Collapsed;
-            }
-        }
-        private bool _isSavingShow = false;
-        private async void PlaylistCreation_ShowCreationCallAdd()
-        {
-            if (_isSavingShow) return;
-            _isSavingShow = true;
-            try
-            {
-                Debug.WriteLine("Called");
-                if (PlaylistCreation.showitem != null)
-                {
-                    Debug.WriteLine("Called2");
-
-                    var currentSettings = await SettingsLoader.LoadSettingsAsync();
-                    if (PlaylistCreation.showitem.Name is string name)
-                    {
-                        string baseName = name.Trim();
-
-                        if (string.IsNullOrEmpty(baseName)) baseName = "Show";
-
-                        string finalName = baseName;
-                        int counter = 1;
-                        while (currentSettings.Shows.Any(p =>
-                            string.Equals(p.Name, finalName, StringComparison.OrdinalIgnoreCase)))
-                        {
-                            finalName = $"{baseName} ({counter++})";
-                        }
-                        PlaylistCreation.showitem.Name = finalName;
-                    }
-                    var exist = MasterSearchIndex.ShowsMaster.FirstOrDefault(p => p.ShowID == PlaylistCreation.showitem.ShowID);
-                    if (exist == null)
-                    {
-                        MasterSearchIndex.ShowsMaster.Add(PlaylistCreation.showitem);
-
-                        currentSettings.Shows.Add(PlaylistCreation.showitem);
-                        MasterSearchIndex.ShowsMaster.Add(PlaylistCreation.showitem);
-                    }
-                    await SettingsLoader.SaveSettingsAsync(currentSettings);
-                }
-                UpdateUI();
-            }
-            finally
-            {
-                _isSavingShow = false;
-            }
         }
 
         private void chkSelect_Checked(object sender, RoutedEventArgs e)
@@ -239,12 +134,6 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
         }
 
 
-
-        private void MenuFlyout_Opened(object sender, object e)
-        {
-
-        }
-
         private void mnftOpenShow_Click(object sender, RoutedEventArgs e)
         {
             if (sender is MenuFlyoutItem mnft && mnft.DataContext is Show show)
@@ -263,138 +152,39 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
             string rootPath = show.Directory;
             if (!Directory.Exists(rootPath)) return;
 
-            // Capture UI text before entering the background thread
             string showNameText = txtShowName.Text;
             ttLoadingShow.IsOpen = true;
 
             try
             {
-                // 1. Move ALL disk I/O, Regex, and metadata extraction to a background thread
-                var data = await Task.Run(() =>
+                var filepathsraw = await Task.Run(async () =>
+            {
+
+                var seasons = await ShowManager.GetSeasons(rootPath);
+                var firstseason = seasons[0];
+                var episodes = firstseason.Episodes;
+                return (Seasons: seasons, Episodes: episodes);
+            });
+
+                if (filepathsraw.Episodes == null || filepathsraw.Episodes.Count == 0) return;
+                List<EpisodeModel> episodeModels = new List<EpisodeModel>();
+                for (int i = 0; i < filepathsraw.Episodes.Count; i++)
                 {
-                    var localSeasons = new List<PlaylistItem>();
-                    var primaryFolders = Directory.GetDirectories(rootPath, "*", SearchOption.TopDirectoryOnly).ToList();
-                    primaryFolders.Insert(0, rootPath);
-
-                    string pattern = @"\b(season\s*|s)(\d+)\b";
-                    var videoExtensions = Extensions.VideoExtensions.List.Select(ext => ext.ToLower()).ToHashSet();
-
-                    // --- SCAN DIRECTORIES ---
-                    foreach (string path in primaryFolders)
-                    {
-                        string folderName = Path.GetFileName(path);
-                        Match match = Regex.Match(path == rootPath ? new DirectoryInfo(rootPath).Name : folderName, pattern, RegexOptions.IgnoreCase);
-
-                        if (match.Success)
-                        {
-                            int seasonNum = Convert.ToInt32(match.Groups[2].Value);
-                            string actualContentPath = path;
-
-                            // Query directory ONCE for all files, then filter in memory (Much faster I/O)
-                            var foundFiles = Directory.EnumerateFiles(path, "*.*", SearchOption.AllDirectories)
-                                                      .Where(f => File.Exists(f) && videoExtensions.Contains(Path.GetExtension(f).ToLower()))
-                                                      .ToList();
-
-                            if (foundFiles.Any())
-                            {
-                                int episodeCount = foundFiles.Count;
-                                actualContentPath = Path.GetDirectoryName(foundFiles.First())!;
-
-                                var existingSeason = localSeasons.FirstOrDefault(p => p.PlaylistName == $"Season {seasonNum}");
-                                if (existingSeason == null)
-                                {
-                                    localSeasons.Add(new PlaylistItem
-                                    {
-                                        PlaylistName = $"Season {seasonNum}",
-                                        PlaylistId = actualContentPath,
-                                        SeasonNumber = seasonNum
-                                    });
-                                }
-                                else
-                                {
-                                    existingSeason.PlaylistId = actualContentPath;
-                                }
-                            }
-                        }
-                    }
-
-                    if (localSeasons.Count == 0) return (Seasons: localSeasons, Episodes: new List<EpisodeModel>());
-
-                    var seasonsRearranged = localSeasons.OrderBy(p => p.SeasonNumber).ToList();
-                    for (int i = 0; i < seasonsRearranged.Count; i++) seasonsRearranged[i].SeasonIndex = i;
-
-                    var firstseason = seasonsRearranged[0];
-                    if (!(firstseason.PlaylistId is string folderpath) || !Directory.Exists(folderpath))
-                        return (Seasons: seasonsRearranged, Episodes: new List<EpisodeModel>());
-
-                    // --- PARSE EPISODES ---
-                    var episodePatterns = new List<string> {
-                @"(?i)(?:s\d+)?e(\d+)\b", @"(?i)e(\d+)(?:[-_]?e?(\d+))?\b",
-                @"(?i)\b(?:ep|episode)(?:\s*|\s*\.\s*)(\d+)\b", @"(?i)\b\d+x(\d+)\b",
-                @"\[(\d+)\]", @"\((\d+)\)", @"(?<=\s+|-|_|#)(\d+)(?=\.\w+$|\s+|-|_)"
-            };
-
-                    var videoFiles = Directory.EnumerateFiles(folderpath)
-                                              .Where(file => File.Exists(file) && videoExtensions.Contains(Path.GetExtension(file).ToLower()))
-                                              .OrderBy(file => file)
-                                              .ToList();
-
-                    var episodes = new List<EpisodeModel>();
-
-                    for (int i = 0; i < videoFiles.Count; i++)
-                    {
-                        string filePath = videoFiles[i];
-                        string episodeNumber = "Unknown";
-
-                        foreach (var pat in episodePatterns)
-                        {
-                            Match match = Regex.Match(Path.GetFileName(filePath), pat, RegexOptions.IgnoreCase);
-                            if (match.Success)
-                            {
-                                var validGroup = match.Groups.Cast<Group>().Skip(1).FirstOrDefault(g => g.Success && !string.IsNullOrEmpty(g.Value));
-                                if (validGroup != null)
-                                {
-                                    episodeNumber = validGroup.Value;
-                                    break;
-                                }
-                            }
-                        }
-
-                        episodes.Add(new EpisodeModel
-                        {
-                            EpisodeName = $"Episode {episodeNumber}",
-
-                            FilePath = filePath,
-                            CurrentShowDirectory = Path.GetDirectoryName(filePath)
-                        });
-                    }
-
-
-                    return (Seasons: seasonsRearranged, Episodes: episodes);
-                });
-
-                if (data.Episodes == null || data.Episodes.Count == 0) return;
-
-                var songModels = data.Episodes.Select(item => new SongModel
-                {
-                    Title = Path.GetFileName(item.FilePath),
-                    FilePath = item.FilePath
-                }).ToList();
-
-                foreach (var song in songModels)
-                {
-                    QueueService.AddToQueue(song.FilePath);
+                    var duration = await MetadataFetcher.GetDurationString(filepathsraw.Episodes[i]);
+                    episodeModels.Add(new EpisodeModel { FilePath = filepathsraw.Episodes[i], Duration = duration, EpisodeName = $"Episode {i + 1}" });
                 }
-                if (data.Seasons.Count > 0 && App.NavigationFrame != null)
+                QueueService.AddToQueue(filepathsraw.Episodes);
+
+                if (filepathsraw.Seasons.Count > 0 && App.NavigationFrame != null)
                 {
                     App.NavigationFrame.Navigate(typeof(VideoPlayer), new ShowData
                     {
                         ShowName = showNameText,
-                        episodes = data.Episodes,
+                        episodes = new List<EpisodeModel>(episodeModels),
                         ShowID = show.ShowID,
-                        seasons = data.Seasons,
-                        CurrentSeasonNumber = data.Seasons[0].SeasonNumber,
-                        CurrentSeasonDirectory = data.Seasons[0].PlaylistId
+                        ShowSeasons = filepathsraw.Seasons,
+                        CurrentSeasonNumber = filepathsraw.Seasons[0].SeasonNumber,
+                        CurrentSeasonDirectory = filepathsraw.Seasons[0].Path
                     });
                 }
             }
@@ -424,7 +214,6 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
                 posterpath = show.Poster;
                 btnSaveShowEdited.Click += (async (object sender, RoutedEventArgs e) =>
                 {
-                    Debug.WriteLine("SAVE SHOW CALLED");
                     if (txtShowName.Text == "")
                     {
                         txtShowName.Text = show.Name;
@@ -452,6 +241,8 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
                         existingshow.Genre = txtGenre.Text;
                         existingshow.Directory = txtFolderPath.Text;
                         existingshow.Poster = posterpath;
+                        var seasons = await ShowManager.GetSeasons(txtFolderPath.Text);
+                        existingshow.SeasonCount = seasons.Count;
                         await SettingsLoader.SaveSettingsAsync(currentSettings);
                         ttEditShow.IsOpen = false;
                     }
@@ -465,7 +256,6 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
             {
                 if (App.MainWindowInstance == null) return;
                 OceanContentDialog.Show("Confirm Delete", "Delete", "", "Cancel", OceanDialogWindow.ContentType.MessageShow, OceanContentDialogDefault.Primary, XamlRoot, 400, 400, OceanContentDialogType.Elevated, App.MainWindowInstance, "deleteicon", "", "", new ObservableCollection<SongModel>(), "", $"Are you sure you want to delete the show '{show.Name}'? This cannot be undone.", "warning");
-                //OceanContentDialog.PrimaryRequested -= OceanContentDialog_PrimaryRequested1;
                 OceanContentDialog.PrimaryRequested += (async () =>
                 {
                     OceanContentDialog.HideDlg();
@@ -477,9 +267,8 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
                     if (settingToRemove != null)
                     {
                         currentSettings.Shows.Remove(settingToRemove);
-                        await SettingsLoader.SaveSettingsAsync(currentSettings); // Save to disk immediately
+                        await SettingsLoader.SaveSettingsAsync(currentSettings);
                     }
-                    //       UpdateUI();
 
                 });
             }
@@ -492,7 +281,6 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
             OceanContentDialog.PrimaryRequested += (async () =>
             {
                 var seasons = await ShowManager.GetSeasons(Instance.Directory);
-                Debug.WriteLine("SEASONS: " + seasons.Count);
                 var newshow = new Show { Name = Instance.ShowName, Description = Instance.Description, Genre = Instance.Genre, Creators = Instance.Creators, Crew = Instance.Cast, Directory = Instance.Directory, ShowID = Instance.ShowID, Tags = Instance.Tags, Poster = Instance.PosterPath, SeasonCount = seasons.Count };
                 Instance.ShowsMaster.Add(newshow);
                 var currentSettings = await SettingsLoader.LoadSettingsAsync();
@@ -503,18 +291,11 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
             });
         }
 
-        //private void OceanContentDialog_PrimaryRequested1()
-        //{
-        //    Debug.WriteLine("Yes create");
-        //    PlaylistCreation.CallShowCreation();
-        //    OceanContentDialog.HideDlg();
-        //    MainWindow.ShowWindow();
-        //}
         string posterpath = "";
         private async void btnUploadShowPoster_Click(object sender, RoutedEventArgs e)
         {
             if (App.OceanDialogInstance == null) return;
-            var image = await FilePickers.MediaPicker.PickSingleImageFileAsync(App.OceanDialogInstance, "Choose poster");
+            var image = await FilePickers.MediaPicker.PickSingleImageFileAsync(App.OceanDialogInstance, "Choose Poster");
             if (image != null)
             {
                 imgShowPoster.Source = new BitmapImage(new Uri(image.Path));
@@ -537,143 +318,6 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
         private void btnCancelEdit_Click(object sender, RoutedEventArgs e)
         {
             ttEditShow.IsOpen = false;
-        }
-        //   Commented Out
-        private async void mnftAddToQueue_Click(object sender, RoutedEventArgs e)
-        {
-            if (!(sender is MenuFlyoutItem mnft && mnft.DataContext is Show show)) return;
-
-            string rootPath = show.Directory;
-            if (!Directory.Exists(rootPath)) return;
-
-            ttLoadingShow.IsOpen = true;
-
-            try
-            {
-                // 1. Move disk I/O, Regex, and metadata extraction to a background thread
-                var data = await Task.Run(() =>
-                {
-                    var localSeasons = new List<PlaylistItem>();
-                    var primaryFolders = Directory.GetDirectories(rootPath, "*", SearchOption.TopDirectoryOnly).ToList();
-                    primaryFolders.Insert(0, rootPath);
-
-                    string pattern = @"\b(season\s*|s)(\d+)\b";
-                    var videoExtensions = Extensions.VideoExtensions.List.Select(ext => ext.ToLower()).ToHashSet();
-
-                    // --- SCAN DIRECTORIES ---
-                    foreach (string path in primaryFolders)
-                    {
-                        string folderName = Path.GetFileName(path);
-                        Match match = Regex.Match(path == rootPath ? new DirectoryInfo(rootPath).Name : folderName, pattern, RegexOptions.IgnoreCase);
-
-                        if (match.Success)
-                        {
-                            int seasonNum = Convert.ToInt32(match.Groups[2].Value);
-                            string actualContentPath = path;
-
-                            var foundFiles = Directory.EnumerateFiles(path, "*.*", SearchOption.AllDirectories)
-                                                      .Where(f => File.Exists(f) && videoExtensions.Contains(Path.GetExtension(f).ToLower()))
-                                                      .ToList();
-
-                            if (foundFiles.Any())
-                            {
-                                int episodeCount = foundFiles.Count;
-                                actualContentPath = Path.GetDirectoryName(foundFiles.First())!;
-
-                                var existingSeason = localSeasons.FirstOrDefault(p => p.PlaylistName == $"Season {seasonNum}");
-                                if (existingSeason == null)
-                                {
-                                    localSeasons.Add(new PlaylistItem
-                                    {
-                                        PlaylistName = $"Season {seasonNum}",
-
-                                        PlaylistId = actualContentPath,
-                                        SeasonNumber = seasonNum
-                                    });
-                                }
-                                else
-                                {
-                                    existingSeason.PlaylistId = actualContentPath;
-                                }
-                            }
-                        }
-                    }
-
-                    if (localSeasons.Count == 0) return (Seasons: localSeasons, Episodes: new List<EpisodeModel>());
-
-                    var seasonsRearranged = localSeasons.OrderBy(p => p.SeasonNumber).ToList();
-                    for (int i = 0; i < seasonsRearranged.Count; i++) seasonsRearranged[i].SeasonIndex = i;
-
-                    var firstSeason = seasonsRearranged[0];
-                    if (!(firstSeason.PlaylistId is string folderpath) || !Directory.Exists(folderpath))
-                        return (Seasons: seasonsRearranged, Episodes: new List<EpisodeModel>());
-
-                    // --- PARSE EPISODES ---
-                    var episodePatterns = new List<string> {
-                @"(?i)(?:s\d+)?e(\d+)\b", @"(?i)e(\d+)(?:[-_]?e?(\d+))?\b",
-                @"(?i)\b(?:ep|episode)(?:\s*|\s*\.\s*)(\d+)\b", @"(?i)\b\d+x(\d+)\b",
-                @"\[(\d+)\]", @"\((\d+)\)", @"(?<=\s+|-|_|#)(\d+)(?=\.\w+$|\s+|-|_)"
-            };
-
-                    var videoFiles = Directory.EnumerateFiles(folderpath)
-                                              .Where(file => File.Exists(file) && videoExtensions.Contains(Path.GetExtension(file).ToLower()))
-                                              .OrderBy(file => file)
-                                              .ToList();
-
-                    var episodes = new List<EpisodeModel>();
-
-                    for (int i = 0; i < videoFiles.Count; i++)
-                    {
-                        string filePath = videoFiles[i];
-                        string episodeNumber = "Unknown";
-
-                        foreach (var pat in episodePatterns)
-                        {
-                            Match match = Regex.Match(Path.GetFileName(filePath), pat, RegexOptions.IgnoreCase);
-                            if (match.Success)
-                            {
-                                var validGroup = match.Groups.Cast<Group>().Skip(1).FirstOrDefault(g => g.Success && !string.IsNullOrEmpty(g.Value));
-                                if (validGroup != null)
-                                {
-                                    episodeNumber = validGroup.Value;
-                                    break;
-                                }
-                            }
-                        }
-
-                        episodes.Add(new EpisodeModel
-                        {
-                            EpisodeName = $"Episode {episodeNumber}",
-                            FilePath = filePath,
-                            CurrentShowDirectory = Path.GetDirectoryName(filePath)
-                        });
-                    }
-
-                    return (Seasons: seasonsRearranged, Episodes: episodes);
-                });
-
-                if (data.Episodes == null || data.Episodes.Count == 0) return;
-
-                // 2. Map and append all items directly to the queues
-                var songModels = data.Episodes.Select(item => new SongModel
-                {
-                    Title = Path.GetFileName(item.FilePath),
-                    FilePath = item.FilePath
-                }).ToList();
-
-                foreach (var song in songModels)
-                {
-                    QueueService.AddToQueue(song.FilePath);
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Error enqueueing show: {ex.Message}");
-            }
-            finally
-            {
-                ttLoadingShow.IsOpen = false;
-            }
         }
 
     }

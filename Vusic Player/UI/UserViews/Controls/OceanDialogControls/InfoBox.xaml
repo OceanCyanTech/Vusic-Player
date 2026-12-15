@@ -22,7 +22,6 @@
                     BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
                     BorderThickness="1">
                     <TextBox.Resources>
-                        <!-- 1. Focused State (Accent Highlight on Border & Caret) -->
                         <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{StaticResource GlobalAccentColor}"/>
                         <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{ThemeResource ControlFillColorDisabled}"/>
                         <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#FFFFFF"/>
@@ -39,8 +38,6 @@
                         <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#FFFFFF"/>
                         <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#555555"/>
                         <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#999999"/>
-
-                        <!-- 4. Text Selection Highlight (Highlight color when selecting text) -->
                         <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="{StaticResource GlobalAccentColor}"/>
 
                         <!-- 5. Inner Clear / Action Button (The "X" delete button) -->
@@ -91,7 +88,6 @@
                      BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
                      BorderThickness="1">
                             <TextBox.Resources>
-                                <!-- 1. Focused State (Accent Highlight on Border & Caret) -->
                                 <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{StaticResource GlobalAccentColor}"/>
                                 <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{ThemeResource ControlFillColorDisabled}"/>
                                 <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#FFFFFF"/>
@@ -425,6 +421,12 @@
                         </TextBox>
                     </StackPanel>
                 </Grid>
+                <SelectorBar Visibility="Collapsed" HorizontalAlignment="Center" SelectionChanged="SelectorBar_SelectionChanged">
+                    <SelectorBarItem Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" Name="selBarAudio" Text="Audio Info"/>
+                    <SelectorBarItem Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" Name="selBarVideo" Text="Video Info"/>
+                </SelectorBar>
+                
+                
                 <Grid RowSpacing="16" Visibility="{x:Bind media.VideoMetadataVisibilityFileInfo, Mode=OneWay}" ColumnSpacing="16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -732,7 +734,6 @@
                     </StackPanel>
                 </Grid>
                 <MenuFlyoutSeparator Visibility="{x:Bind media.AudioMetadataVisibilityFileInfo, Mode=OneWay}"/>
-
                 <Grid Visibility="{x:Bind media.AudioMetadataVisibilityFileInfo, Mode=OneWay}" RowSpacing="16" ColumnSpacing="16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />

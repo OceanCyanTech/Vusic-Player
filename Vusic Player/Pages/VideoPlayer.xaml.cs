@@ -2658,14 +2658,25 @@ namespace Vusic_Player.Pages
             grdMultipleOutput.Visibility = Visibility.Visible;
             grdMultipleOutput.Opacity = 0;
             FadeInStoryboardMultipleOutput.Begin();
-            multiOutputMixer.ItemsSource = AudioDevices;
-            foreach (var device in Engine.Audio.Devices)
+            if (mediacontroller.MultiDeviceOutputFeature == false)
             {
-                bool isDefault = (device.Name?.Contains("Default", StringComparison.OrdinalIgnoreCase) ?? false);
-                if (!isDefault)
+                stkMultiDeviceOutputTurnedOff.Visibility = Visibility.Visible;
+                multiOutputMixer.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                stkMultiDeviceOutputTurnedOff.Visibility = Visibility.Collapsed;
+                multiOutputMixer.Visibility = Visibility.Visible;
+
+                multiOutputMixer.ItemsSource = AudioDevices;
+                foreach (var device in Engine.Audio.Devices)
                 {
-                    var volume = PlayerService.GetVolumeOfDevice(device.Id);
-                    AudioDevices.Add(new DeviceOutputShow { DeviceID = device.Id, DeviceName = device.Name ?? "Unknown Device", DeviceVolume = $"{volume * 100.0f}%", Volume = volume * 100.0f });
+                    bool isDefault = (device.Name?.Contains("Default", StringComparison.OrdinalIgnoreCase) ?? false);
+                    if (!isDefault)
+                    {
+                        var volume = PlayerService.GetVolumeOfDevice(device.Id);
+                        AudioDevices.Add(new DeviceOutputShow { DeviceID = device.Id, DeviceName = device.Name ?? "Unknown Device", DeviceVolume = $"{volume * 100.0f}%", Volume = volume * 100.0f });
+                    }
                 }
             }
         }
@@ -3188,6 +3199,28 @@ namespace Vusic_Player.Pages
         private void PKey_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
         {
             QueueService.PlayPrevious();
+        }
+
+        private void btnCloseMultiDeviceOutput_Click(object sender, RoutedEventArgs e)
+        {
+            grdMultipleOutput.Opacity = 0;
+        }
+
+        private void chkMultiDeviceOutput_Checked(object sender, RoutedEventArgs e)
+        {
+            mediacontroller.MultiDeviceOutputFeature = chkMultiDeviceOutput.IsChecked ?? false;
+            stkMultiDeviceOutputTurnedOff.Visibility = Visibility.Collapsed;
+            multiOutputMixer.Visibility = Visibility.Visible;
+            multiOutputMixer.ItemsSource = AudioDevices;
+            foreach (var device in Engine.Audio.Devices)
+            {
+                bool isDefault = (device.Name?.Contains("Default", StringComparison.OrdinalIgnoreCase) ?? false);
+                if (!isDefault)
+                {
+                    var volume = PlayerService.GetVolumeOfDevice(device.Id);
+                    AudioDevices.Add(new DeviceOutputShow { DeviceID = device.Id, DeviceName = device.Name ?? "Unknown Device", DeviceVolume = $"{volume * 100.0f}%", Volume = volume * 100.0f });
+                }
+            }
         }
     }
 }

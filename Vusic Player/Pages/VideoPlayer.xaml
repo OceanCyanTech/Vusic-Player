@@ -456,7 +456,20 @@ CornerRadius="16" >
                      TintColor="Black"
                      TintOpacity=".6" />
                     </Border.Background>
-                    <audioadvanced:MultipleOutputMixer x:Name="multiOutputMixer"/>
+                    <Grid Margin="15, 15">
+                        <Grid.RowDefinitions>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <Button Click="btnCloseMultiDeviceOutput_Click" Name="btnCloseMultiDeviceOutput" HorizontalAlignment="Right" Background="Transparent" BorderBrush="Transparent" ToolTipService.ToolTip="Close" Grid.Row="0">
+                            <Image Width="20" Source="{Binding Removeicon, Source={StaticResource GlobalIconHolder}}"></Image>
+                        </Button>
+                        <StackPanel Name="stkMultiDeviceOutputTurnedOff" Grid.Row="1" Orientation="Vertical" Spacing="20" Visibility="Collapsed">
+                            <CheckBox  Content="Turn on Multi-Device Output" Name="chkMultiDeviceOutput" Checked="chkMultiDeviceOutput_Checked" Unchecked="chkMultiDeviceOutput_Checked"/>
+                        </StackPanel>
+                        <audioadvanced:MultipleOutputMixer Grid.Row="1" x:Name="multiOutputMixer"/>
+
+                    </Grid>
                 </Border>
             </Grid>
             <Grid MaxHeight="500" Visibility="Collapsed" Opacity="0" Margin="20, 10" Name="grdVideoChapters" HorizontalAlignment="Left" VerticalAlignment="Center">
