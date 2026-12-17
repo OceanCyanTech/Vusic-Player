@@ -3,6 +3,7 @@
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
 using System;
@@ -27,6 +28,60 @@ using PlaylistItem = Vusic_Player.Configuration.ClassModels.PlaylistItem;
 
 namespace Vusic_Player.Pages.Views
 {
+    #region Converters
+    public class CountToSeasonStringConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, string language)
+        {
+            if (value is int count)
+            {
+                return $"{count} {(count == 1 ? "season" : "seasons")}";
+            }
+
+            return "0 seasons";
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, string language)
+        {
+            throw new NotImplementedException();
+        }
+    }
+    public class CountToVisibility : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, string language)
+        {
+            if (value is int count)
+            {
+                return count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+
+            return Visibility.Visible;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, string language)
+        {
+            throw new NotImplementedException();
+        }
+    }
+    public class CountToVisibilityReverse : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, string language)
+        {
+            if (value is int count)
+            {
+                return count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            }
+
+            return Visibility.Visible;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, string language)
+        {
+            throw new NotImplementedException();
+        }
+    }
+
+    #endregion
 
     public sealed partial class ShowModel : Page
     {
@@ -34,7 +89,7 @@ namespace Vusic_Player.Pages.Views
         ObservableCollection<ArtistShow> creators = new();
         ObservableCollection<ArtistShow> crewlist = new();
         ObservableCollection<EpisodeModel> EpisodesList = new();
-        ObservableCollection<PlaylistItem> seasons = new();
+        ObservableCollection<SeasonItem> seasons = new();
         public ShowModel()
         {
             InitializeComponent();
@@ -121,22 +176,18 @@ namespace Vusic_Player.Pages.Views
             return episodePatterns.Any(pattern => Regex.IsMatch(nameOnly, pattern));
         }
         string CurrentSeasonDirectory = "";
+        private ShowManager showManagerInstance => ShowManager.showManagerInstance;
         protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
             if (e.Parameter is Show show)
             {
+                showManagerInstance.CurrentShow = show;
                 currentshow = show;
-                if (show.Poster != null)
-                {
-                    imgPoster.Source = new BitmapImage(new Uri(show.Poster));
-                }
-                txtShowName.Text = show.Name ?? "Show";
                 if (show.isSeasonPage)
                 {
                     ShowMainPanel.Visibility = Visibility.Collapsed;
                     SeasonPanel.Visibility = Visibility.Visible;
                     SeasonsToSend = new ObservableCollection<PlaylistItem>(show.SeasonsToSend.ToList());
-                    Debug.WriteLine("Yes Season Page");
                     if (show.Season is PlaylistItem pl && pl.PlaylistId is string folderpath)
                     {
                         Debug.WriteLine("Yes DD");
@@ -252,11 +303,7 @@ namespace Vusic_Player.Pages.Views
                                     {
                                         try
                                         {
-                                            // A. HEAVY IO: Read TagLib (Safe for background thread)
-
-
-                                            // B. WINRT CALL: Get Video Duration
-                                            // Since StorageFile demands an STA thread, we hop back to the UI thread briefly
+                                         
                                             string durationString = "--:--:--";
                                             var tcsDuration = new TaskCompletionSource<string>();
                                             var file = await StorageFile.GetFileFromPathAsync(filePath);
@@ -330,7 +377,6 @@ namespace Vusic_Player.Pages.Views
                 ShowMainPanel.Visibility = Visibility.Visible;
                 SeasonPanel.Visibility = Visibility.Collapsed;
 
-                txtDescription.Text = string.IsNullOrEmpty(show.Description) ? "No Description Available" : show.Description;
                 txtShowName.Width = imgPoster.Width;
                 txtReleaseDate.Text = show.ReleaseDate.ToString("dd MMMM yyyy");
                 txtGenre.Text = string.IsNullOrEmpty(show.Genre) ? "No Genre Available" : show.Genre;
@@ -343,94 +389,11 @@ namespace Vusic_Player.Pages.Views
 
                 if (Directory.Exists(rootPath))
                 {
-                    // 1. Only get the top-level folders (e.g., "Season 1", "Season 2", "Season 3")
-                    var primaryFolders = Directory.GetDirectories(rootPath, "*", SearchOption.TopDirectoryOnly).ToList();
-                    primaryFolders.Insert(0, rootPath);
-
-                    string pattern = @"\b(season\s*|s)(\d+)\b";
-
-                    foreach (string path in primaryFolders)
+                    var seasonsobtain = await ShowManager.GetSeasons(rootPath);
+                    foreach (var season in seasonsobtain)
                     {
-                        string folderName = Path.GetFileName(path);
-                        Match match = Regex.Match(folderName, pattern, RegexOptions.IgnoreCase);
-
-                        if (path == rootPath) match = Regex.Match(new DirectoryInfo(rootPath).Name, pattern, RegexOptions.IgnoreCase);
-
-                        if (match.Success)
-                        {
-                            int seasonNum = Convert.ToInt32(match.Groups[2].Value);
-                            string seasonName = $"Season {seasonNum}";
-
-
-                            // This variable will track the actual deep folder where files are found!
-                            string actualContentPath = path;
-
-                            var allowedExtensions = new HashSet<string>(
-       Extensions.VideoExtensions.List.Select(e => e.TrimStart('.').ToLowerInvariant())
-   ); var episodePatterns = new List<string>
-{
-    // 1. Standard SxxExx or just Exx (Looks for 'E' or 'EP' optionally preceded by 'Sxx')
-    @"(?i)(?:s\d+)?e(\d+)\b",
-
-    // 2. Multi-episode format: E02-E03, E02E03, e02_03
-    @"(?i)e(\d+)(?:[-_]?e?(\d+))?\b",
-
-    // 3. Standard text 'episode' or 'ep' followed by numbers (e.g., Ep.01, Episode 1)
-    @"(?i)\b(?:ep|episode)(?:\s*|\s*\.\s*)(\d+)\b",
-
-    // 4. X / Cross format: S01x02, 1x02, 1x2
-    @"(?i)\b\d+x(\d+)\b",
-
-    // 5. Bracketed numbers (Anime style): [02], (02)
-    @"\[(\d+)\]",
-    @"\((\d+)\)",
-
-    // 6. Absolute / Standalone numbers: "Show - 02.mp4" 
-    @"(?<=\s+|-|_|#)(\d+)(?=\.\w+$|\s+|-|_)"
-};
-
-
-                            // Collect all matching episode files
-                            var matchedEpisodeFiles = Directory.EnumerateFiles(path, "*.*", SearchOption.AllDirectories)
-                                .Where(file =>
-                                {
-                                    string ext = Path.GetExtension(file).TrimStart('.').ToLowerInvariant();
-                                    if (!allowedExtensions.Contains(ext)) return false;
-
-                                    string nameOnly = Path.GetFileNameWithoutExtension(file);
-                                    return episodePatterns.Any(pattern => Regex.IsMatch(nameOnly, pattern));
-                                })
-                                .OrderBy(f => f)
-                                .ToList();
-
-                            if (matchedEpisodeFiles.Any())
-                            {
-                                // Directory of the first discovered episode
-                                actualContentPath = Path.GetDirectoryName(matchedEpisodeFiles.First())!;
-                            }
-                            Logger.Log("CURRNTSES: " + seasonNum, "ONNAVIGATEDTO.SHOWMODELPAGE", Logger.LogLevelType.Success);
-
-                            var existingSeason = seasons.FirstOrDefault(p => p.PlaylistName == seasonName);
-                            if (existingSeason == null)
-                            {
-                                var newSeason = new PlaylistItem
-                                {
-                                    PlaylistName = seasonName,
-                                    PlaylistId = actualContentPath,
-                                    SeasonNumber = seasonNum,
-                                    SongsPaths = matchedEpisodeFiles.ToHashSet() // Populates SongsPaths so PlaylistCount works automatically
-                                };
-
-                                seasons.Add(newSeason);
-                            }
-                            else
-                            {
-                                // If the season already exists, refresh its paths
-                                existingSeason.SongsPaths = matchedEpisodeFiles.ToHashSet();
-                            }
-                        }
+                        seasons.Add(season);
                     }
-                    // Update WinUI 3 UI Elements
                     var currentSettings = await SettingsLoader.LoadSettingsAsync();
                     var shows = currentSettings.Shows;
                     var exist = shows.FirstOrDefault(p => p.Name == show.Name);
@@ -438,14 +401,13 @@ namespace Vusic_Player.Pages.Views
                     var Paths = exist.AddedSeasons;
                     foreach (var path in Paths)
                     {
-                        var existingseason = seasons.FirstOrDefault(p => p.PlaylistId == path);
+                        var existingseason = seasons.FirstOrDefault(p => p.Path == path);
                         if (existingseason == null)
                         {
                             AddSeasonToList(path);
                         }
                     }
                     CheckForUnlinkedSeasons();
-                    txtSeasonCount.Text = $"• {seasons.Count} {(seasons.Count == 1 ? "season" : "seasons")}";
 
                     if (exist != null)
                     {
@@ -459,12 +421,12 @@ namespace Vusic_Player.Pages.Views
                         {
                             if (seasonsRearranged[i] != null)
                             {
-                                seasonsRearranged[i].SeasonIndex = i;
+                          //      seasonsRearranged[i].SeasonIndex = i;
                             }
                         }
                         grdViewSeasons.ItemsSource = null;
                         grdViewSeasons.ItemsSource = seasonsRearranged;
-                        SeasonsToSend = new ObservableCollection<PlaylistItem>(seasonsRearranged);
+                //        SeasonsToSend = new ObservableCollection<SeasonItem>(seasonsRearranged);
                         Logger.Log("Season's Count: " + SeasonsToSend.Count, "ShowModel.OnNavigatedTo", Logger.LogLevelType.Information);
                         grdViewSeasons.Visibility = Visibility.Visible;
                     }
@@ -483,14 +445,13 @@ namespace Vusic_Player.Pages.Views
             {
                 foreach (var path in current.UnlinkedSeasons)
                 {
-                    var existingseason = seasons.FirstOrDefault(k => k.PlaylistId == path);
-                    if (existingseason != null)
-                    {
-                        seasons.Remove(existingseason);
-                    }
+                    //var existingseason = seasons.FirstOrDefault(k => k.PlaylistId == path);
+                    //if (existingseason != null)
+                    //{
+                    //    seasons.Remove(existingseason);
+                    //}
                 }
             }
-            txtSeasonCount.Text = $"• {seasons.Count} {(seasons.Count == 1 ? "season" : "seasons")}";
 
         }
         bool isEditMode = false;
@@ -536,8 +497,8 @@ namespace Vusic_Player.Pages.Views
             {
                 Debug.WriteLine("1TEST");
                 var existingfolder = currentShow.AddedSeasons.FirstOrDefault(p => p == folder.Path);
-                var existingSeason = seasons.FirstOrDefault(k => k.PlaylistId == folder.Path);
-                if (existingSeason != null) return;
+                //var existingSeason = seasons.FirstOrDefault(k => k.PlaylistId == folder.Path);
+                //if (existingSeason != null) return;
                 Debug.WriteLine("2TEST");
 
                 if (existingfolder != null) return;
@@ -603,40 +564,40 @@ namespace Vusic_Player.Pages.Views
 
                     string episodeCountString = $"{episodeCount} {(episodeCount == 1 ? "episode" : "episodes")}";
 
-                    var existingSeason = seasons.FirstOrDefault(p => p.PlaylistName == seasonName);
-                    if (existingSeason == null)
-                    {
-                        Debug.WriteLine("10TEST");
-                        if (Directory.Exists(actualContentPath))
-                        {
-                            seasons.Add(new PlaylistItem
-                            {
-                                PlaylistName = seasonName,
-                                PlaylistId = actualContentPath,
+                    //var existingSeason = seasons.FirstOrDefault(p => p.PlaylistName == seasonName);
+                    //if (existingSeason == null)
+                    //{
+                    //    Debug.WriteLine("10TEST");
+                    //    if (Directory.Exists(actualContentPath))
+                    //    {
+                    //        seasons.Add(new PlaylistItem
+                    //        {
+                    //            PlaylistName = seasonName,
+                    //            PlaylistId = actualContentPath,
 
-                                SeasonNumber = seasonNum
-                            });
-                        }
-                    }
-                    else
-                    {
-                        Debug.WriteLine("11TEST");
+                    //            SeasonNumber = seasonNum
+                    //        });
+                    //    }
+                    //}
+                    //else
+                    //{
+                    //    Debug.WriteLine("11TEST");
 
 
-                        existingSeason.PlaylistId = actualContentPath; // Update path if found
-                    }
+                    //    existingSeason.PlaylistId = actualContentPath; // Update path if found
+                    //}
                 }
                 var seasonsRearranged = seasons.OrderBy(p => p.SeasonNumber).ToList();
                 for (int i = 0; i < seasonsRearranged.Count; i++)
                 {
                     if (seasonsRearranged[i] != null)
                     {
-                        seasonsRearranged[i].SeasonIndex = i;
+            //            seasonsRearranged[i].SeasonIndex = i;
                     }
                 }
 
                 grdViewSeasons.ItemsSource = seasonsRearranged;
-                SeasonsToSend = new ObservableCollection<PlaylistItem>(seasonsRearranged);
+        //        SeasonsToSend = new ObservableCollection<PlaylistItem>(seasonsRearranged);
 
                 CheckForUnlinkedSeasons();
             }
@@ -1009,20 +970,19 @@ namespace Vusic_Player.Pages.Views
                         {
                             exist.UnlinkedSeasons.Add(season.PlaylistId);
 
-                            seasons.Remove(season);
-                            var seasonsRearranged = seasons.OrderBy(p => p.SeasonNumber).ToList();
-                            for (int i = 0; i < seasonsRearranged.Count; i++)
-                            {
-                                if (seasonsRearranged[i] != null)
-                                {
-                                    seasonsRearranged[i].SeasonIndex = i;
-                                }
-                            }
-                            grdViewSeasons.ItemsSource = null;
-                            grdViewSeasons.ItemsSource = seasonsRearranged;
-                            SeasonsToSend = new ObservableCollection<PlaylistItem>(seasonsRearranged);
-                            grdViewSeasons.Visibility = Visibility.Visible;
-                            txtSeasonCount.Text = $"• {seasons.Count} {(seasons.Count == 1 ? "season" : "seasons")}";
+                            //seasons.Remove(season);
+                            //var seasonsRearranged = seasons.OrderBy(p => p.SeasonNumber).ToList();
+                            //for (int i = 0; i < seasonsRearranged.Count; i++)
+                            //{
+                            //    if (seasonsRearranged[i] != null)
+                            //    {
+                            //        seasonsRearranged[i].SeasonIndex = i;
+                            //    }
+                            //}
+                            //grdViewSeasons.ItemsSource = null;
+                            //grdViewSeasons.ItemsSource = seasonsRearranged;
+                            //SeasonsToSend = new ObservableCollection<PlaylistItem>(seasonsRearranged);
+                            //grdViewSeasons.Visibility = Visibility.Visible;
                         }
                     }
                     await SettingsLoader.SaveSettingsAsync(currentSettings);
@@ -1038,21 +998,20 @@ namespace Vusic_Player.Pages.Views
                         {
                             temporaryseasons.Add(season);
                         }
-                        seasons.Remove(season);
+           //             seasons.Remove(season);
                         var seasonsRearranged = seasons.OrderBy(p => p.SeasonNumber).ToList();
                         for (int i = 0; i < seasonsRearranged.Count; i++)
                         {
                             if (seasonsRearranged[i] != null)
                             {
-                                seasonsRearranged[i].SeasonIndex = i;
+                       //         seasonsRearranged[i].SeasonIndex = i;
                             }
                         }
                         grdViewSeasons.ItemsSource = null;
                         grdViewSeasons.ItemsSource = seasonsRearranged;
-                        SeasonsToSend = new ObservableCollection<PlaylistItem>(seasonsRearranged);
+                    //    SeasonsToSend = new ObservableCollection<PlaylistItem>(seasonsRearranged);
 
                         grdViewSeasons.Visibility = Visibility.Visible;
-                        txtSeasonCount.Text = $"• {seasons.Count} {(seasons.Count == 1 ? "season" : "seasons")}";
                         await SettingsLoader.SaveSettingsAsync(currentSettings);
 
                     }
@@ -1085,18 +1044,15 @@ namespace Vusic_Player.Pages.Views
                 }
                 seasons.Clear();
                 grdViewSeasons.ItemsSource = null;
-                txtSeasonCount.Text = $"• {seasons.Count} {(seasons.Count == 1 ? "season" : "seasons")}";
 
                 foreach (var unlinkedseason in current.UnlinkedSeasons)
                 {
                     AddSeasonToList(unlinkedseason);
                 }
 
-                txtSeasonCount.Text = $"• {seasons.Count} {(seasons.Count == 1 ? "season" : "seasons")}";
             }
             else
             {
-                Debug.WriteLine("hola");
                 txtSeasonsHead.Text = "Seasons";
                 hypViewUnlinkedSeasons.Content = "View Unlinked Seasons";
                 seasons.Clear();

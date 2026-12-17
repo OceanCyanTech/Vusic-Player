@@ -70,13 +70,12 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
     public sealed partial class UserShows : UserControl
     {
         #region Fields
+        ShowCreationValues Instance => ShowCreationValues.Instance;
+        string posterpath = "";
+
         #endregion
-        public UserShows()
-        {
-            InitializeComponent();
 
-        }
-
+        #region Checkbox Events
         private void chkSelect_Checked(object sender, RoutedEventArgs e)
         {
             bool isChecked = chkSelect.IsChecked ?? false;
@@ -95,45 +94,9 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
                 grdViewShows.DeselectAll();
         }
 
-        private void btnRemoveShows_Click(object sender, RoutedEventArgs e)
-        {
-            var selected = grdViewShows.SelectedItems.Cast<Show>().ToList();
-            if (App.MainWindowInstance == null) return;
-            OceanContentDialog.Show("Confirm Delete", "Delete", "", "Cancel", OceanDialogWindow.ContentType.MessageShow, OceanContentDialogDefault.Primary, XamlRoot, 400, 400, OceanContentDialogType.Elevated, App.MainWindowInstance, "deleteicon", "", "", new ObservableCollection<SongModel>(), "", $"Are you sure you want to delete the selected shows? This cannot be undone.", "warning");
-            OceanContentDialog.PrimaryRequested += (async () =>
-            {
-                var currentSettings = await SettingsLoader.LoadSettingsAsync();
-                OceanContentDialog.HideDlg();
-                MainWindow.ShowWindow();
+        #endregion
 
-                foreach (var item in selected)
-                {
-                    var existingshow = currentSettings.Shows.FirstOrDefault(p => p.ShowID == item.ShowID);
-                    if (existingshow != null)
-                    {
-                        currentSettings.Shows.Remove(existingshow);
-                    }
-                    Instance.ShowsMaster.Remove(item);
-                }
-                await SettingsLoader.SaveSettingsAsync(currentSettings);
-                ttEditShow.IsOpen = false;
-            });
-        }
-
-        private void grdViewShows_ItemClick(object sender, ItemClickEventArgs e)
-        {
-            var itemclicked = e.ClickedItem as Show;
-            if (itemclicked == null) return;
-            if (chkSelect.IsChecked == false)
-            {
-                if (App.NavigationFrame != null)
-                {
-                    App.NavigationFrame.Navigate(typeof(ShowModel), itemclicked);
-                }
-            }
-        }
-
-
+        #region MenuFlyout Click Events
         private void mnftOpenShow_Click(object sender, RoutedEventArgs e)
         {
             if (sender is MenuFlyoutItem mnft && mnft.DataContext is Show show)
@@ -158,13 +121,13 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
             try
             {
                 var filepathsraw = await Task.Run(async () =>
-            {
+                {
 
-                var seasons = await ShowManager.GetSeasons(rootPath);
-                var firstseason = seasons[0];
-                var episodes = firstseason.Episodes;
-                return (Seasons: seasons, Episodes: episodes);
-            });
+                    var seasons = await ShowManager.GetSeasons(rootPath);
+                    var firstseason = seasons[0];
+                    var episodes = firstseason.Episodes;
+                    return (Seasons: seasons, Episodes: episodes);
+                });
 
                 if (filepathsraw.Episodes == null || filepathsraw.Episodes.Count == 0) return;
                 List<EpisodeModel> episodeModels = new List<EpisodeModel>();
@@ -273,7 +236,33 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
                 });
             }
         }
-        ShowCreationValues Instance => ShowCreationValues.Instance;
+        #endregion
+
+        #region Button Click Events
+        private void btnRemoveShows_Click(object sender, RoutedEventArgs e)
+        {
+            var selected = grdViewShows.SelectedItems.Cast<Show>().ToList();
+            if (App.MainWindowInstance == null) return;
+            OceanContentDialog.Show("Confirm Delete", "Delete", "", "Cancel", OceanDialogWindow.ContentType.MessageShow, OceanContentDialogDefault.Primary, XamlRoot, 400, 400, OceanContentDialogType.Elevated, App.MainWindowInstance, "deleteicon", "", "", new ObservableCollection<SongModel>(), "", $"Are you sure you want to delete the selected shows? This cannot be undone.", "warning");
+            OceanContentDialog.PrimaryRequested += (async () =>
+            {
+                var currentSettings = await SettingsLoader.LoadSettingsAsync();
+                OceanContentDialog.HideDlg();
+                MainWindow.ShowWindow();
+
+                foreach (var item in selected)
+                {
+                    var existingshow = currentSettings.Shows.FirstOrDefault(p => p.ShowID == item.ShowID);
+                    if (existingshow != null)
+                    {
+                        currentSettings.Shows.Remove(existingshow);
+                    }
+                    Instance.ShowsMaster.Remove(item);
+                }
+                await SettingsLoader.SaveSettingsAsync(currentSettings);
+                ttEditShow.IsOpen = false;
+            });
+        }
         private void btnNewShow_Click(object sender, RoutedEventArgs e)
         {
             if (App.MainWindowInstance == null) return;
@@ -291,7 +280,6 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
             });
         }
 
-        string posterpath = "";
         private async void btnUploadShowPoster_Click(object sender, RoutedEventArgs e)
         {
             if (App.OceanDialogInstance == null) return;
@@ -320,5 +308,26 @@ namespace Vusic_Player.UI.UserViews.Controls.VideoLibraryControls
             ttEditShow.IsOpen = false;
         }
 
+        #endregion
+
+        #region Miscellaneous
+        public UserShows()
+        {
+            InitializeComponent();
+        }
+
+        private void grdViewShows_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            var itemclicked = e.ClickedItem as Show;
+            if (itemclicked == null) return;
+            if (chkSelect.IsChecked == false)
+            {
+                if (App.NavigationFrame != null)
+                {
+                    App.NavigationFrame.Navigate(typeof(ShowModel), itemclicked);
+                }
+            }
+        }
+        #endregion
     }
 }

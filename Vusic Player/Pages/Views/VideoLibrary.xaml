@@ -112,7 +112,7 @@ AlwaysUseFallback="False"/>
                         <RowDefinition Height="Auto"></RowDefinition>
                         <RowDefinition Height="Auto"></RowDefinition>
                     </Grid.RowDefinitions>
-                    <Button Grid.Row="0"  Click="Button_Click">
+                    <Button BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" CornerRadius="12" Grid.Row="0"  Click="Button_Click">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <Image Source="{Binding AddIcon, Source={StaticResource GlobalIconHolder}}" Width="15"/>
                             <TextBlock FontFamily="{StaticResource GlobalFontHolder}"   Text="Create New Show Model"/>

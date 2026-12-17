@@ -13,7 +13,7 @@ namespace Vusic_Player.Configuration.ClassModels
     public class Show : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler? PropertyChanged;
-        private string _name = "";
+        private string _name = "Show";
         public string Name
         {
             get => _name;
@@ -27,7 +27,7 @@ namespace Vusic_Player.Configuration.ClassModels
             set { if (_poster != value) { _poster = value; OnPropertyChanged(); } }
         }
 
-        private string? _description;
+        private string _description = "No description available!";
         public string? Description
         {
             get => _description;

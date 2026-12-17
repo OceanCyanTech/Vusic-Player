@@ -5,9 +5,11 @@ using Microsoft.UI.Dispatching;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Threading;
@@ -17,9 +19,17 @@ using Vusic_Player.Configuration.UserSettings;
 
 namespace Vusic_Player.Configuration.Helper.UI
 {
-    public class ShowManager
+    public class ShowManager : INotifyPropertyChanged
     {
         public static ShowData mainShowPlayable = new ShowData();
+        #region INotifyImplementation
+        public event PropertyChangedEventHandler? PropertyChanged;
+        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
+        }
+        #endregion
 
         public static bool isLastEpisode = false;
         public static int currentseason = 1;
@@ -28,7 +38,22 @@ namespace Vusic_Player.Configuration.Helper.UI
         public static bool isNextSeasonAvailable = false;
         public static string ShowDirectory = "";
         public static string CurrentEpisodePath = "";
-        public static Show? CurrentShow;
+        public static ShowManager showManagerInstance = new ShowManager();
+        private Show _currentshow = new Show();
+        public Show CurrentShow
+        {
+            get => _currentshow;
+            set
+            {
+                if (_currentshow != value)
+                {
+                    _currentshow = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+
         public static void GetNextSeasonEpisodes()
         {
 
@@ -149,8 +174,8 @@ namespace Vusic_Player.Configuration.Helper.UI
                     if (isInsideAndExists)
                     {
                         Debug.WriteLine("not null and exists");
-                        CurrentShow = show;
-                        Debug.WriteLine("Season count: " + CurrentShow.SeasonCount);
+                      //  CurrentShow = show;
+                       // Debug.WriteLine("Season count: " + CurrentShow.SeasonCount);
                         string rootPath = directorypath;
                         if (Directory.Exists(rootPath))
                         {
